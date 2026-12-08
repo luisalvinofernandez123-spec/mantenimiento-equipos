@@ -1950,7 +1950,7 @@ let monthlyChartYear = new Date().getFullYear();
 
 function renderMonthlyBarChart(e){
   const months=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
-  const allRecs=getFlattenedPMRecords(e).filter(r=>r.completed||String(r.result||'').toUpperCase()!=='EJECUTADO');
+ const allRecs=getFlattenedPMRecords(e);
   const years=[...new Set(allRecs.map(r=>{
     const dt=parseLocalDate(r.date);
     return dt&&Number.isFinite(dt.getFullYear())?dt.getFullYear():null;
