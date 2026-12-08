@@ -2696,6 +2696,18 @@ function render(){
         },2600);
       }
     });
+      document.addEventListener("change",(ev)=>{
+    const inp=ev.target.closest(".pm-field-input");
+    if(!inp)return;
+    const oIdx=Number(inp.dataset.order);
+    const e=data[view];
+    if(e&&e.pmOrders?.[oIdx]){
+      e.pmOrders[oIdx].rows=collectOrderInputs(oIdx);
+      persist();
+      const panel=document.getElementById("monthly-chart-panel");
+      if(panel){panel.innerHTML=renderMonthlyBarChart(e);bindMonthlyChartEvents();}
+    }
+  });
   }
 
   document.querySelectorAll('.activity-register-table select[data-field="result"]').forEach(applyResultSelectStyle);
