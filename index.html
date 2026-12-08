@@ -1968,7 +1968,7 @@ function renderMonthlyBarChart(e){
     if(mIdx<0||mIdx>11)return;
     const st=(r.result||"PROGRAMADO").toUpperCase();
     if(st==="EJECUTADO")counts[mIdx].ejec+=1;
-    else if(st==="REPROGRAMADO")counts[mIdx].repr+=1;
+    else if(st.includes("REPROGRAMADO"))counts[mIdx].repr+=1;
     else counts[mIdx].prog+=1;
   });
   const totals=counts.reduce((a,c)=>({
