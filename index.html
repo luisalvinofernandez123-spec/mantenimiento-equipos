@@ -2902,19 +2902,59 @@ footerSecretTrigger?.addEventListener("click",countFooterSecretClick);
 footerSecretTrigger?.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();countFooterSecretClick();}});
 document.getElementById('footerResetBtn')?.addEventListener('click',async()=>{
  if(!isTechnician()||!footerResetRevealed)return;
- const first=window.confirm('¿Restablecer MMP-5 2026 a cero en este navegador y en la nube? Se borrarán lecturas, configuraciones, cronogramas, matrices e historiales de ambos equipos. Esta acción no se puede deshacer.');if(!first)return;
- const second=window.confirm('CONFIRMACIÓN FINAL: ¿Confirmas que deseas borrar los datos operativos locales Y compartidos en la nube y volver a los dos equipos base?');if(!second)return;
+ const first=window.confirm('¿Restablecer MMP-5 2026 a cero en este navegador y en la nube? Se borrarán lecturas, configuraciones, cronogramas, matrices e historiales de ambos equipos. Esta acción no se puede deshacer.');
+ if(!first)return;
+ const second=window.confirm('CONFIRMACIÓN FINAL: ¿Confirmas que deseas borrar los datos operativos locales Y compartidos en la nube y volver a los dos equipos base?');
+ if(!second)return;
+
  const cleanData=JSON.parse(JSON.stringify(seed));
- try{
-   const response=await fetch(`${MMP5_SYNC_URL}/data`,{method:'PUT',headers:mmp5SyncHeaders(),body:JSON.stringify({data:cleanData})});
-   const result=await response.json();
-   if(!response.ok)throw new Error(result.error||'El servidor no confirmó el reinicio en la nube.');
-   data=cleanData;
-   ['mmp5-demo-data','mmp5-sync-matrix-jumbo','mmp5-sync-matrix-cat','mmp5-navigation-state','mmp5-clean-start-version','mmp5-cloud-choice-v2'].forEach(k=>safeStorageRemove(k));
-   safeStorageSet('mmp5-demo-data',JSON.stringify(cleanData));
-   footerResetRevealed=false;
-   window.location.reload();
- }catch(error){window.alert('No se completó el reinicio. Los datos locales se conservaron porque no se pudo confirmar el borrado en la nube.\n'+(error.message||''));}
+ let cloudReset=false;
+ let cloudError='';
+ // Detener consultas y escrituras pendientes antes de reiniciar para evitar
+ // que una sincronización anterior vuelva a escribir datos antiguos.
+ stopRemoteSync();
+
+ // En file:// no existe un origen web válido para confirmar la operación remota.
+ if(window.location.protocol==='http:'||window.location.protocol==='https:'){
+   try{
+     const controller=new AbortController();
+     const timeout=setTimeout(()=>controller.abort(),12000);
+     let response;
+     try{
+       response=await fetch(`${MMP5_SYNC_URL}/data`,{
+         method:'PUT',
+         headers:mmp5SyncHeaders(),
+         body:JSON.stringify({data:cleanData}),
+         signal:controller.signal
+       });
+     }finally{clearTimeout(timeout);}
+     const raw=await response.text();
+     let result={};
+     try{result=raw?JSON.parse(raw):{};}catch(_){throw new Error('El servidor devolvió una respuesta no válida.');}
+     if(!response.ok)throw new Error(result.error||`Error HTTP ${response.status}`);
+     cloudReset=true;
+   }catch(error){
+     cloudError=error.name==='AbortError'?'Tiempo de espera agotado al conectar con la nube.':(error.message||'No se pudo conectar con la nube.');
+     console.warn('No se pudo confirmar el reinicio remoto:',error);
+   }
+ }else{
+   cloudError='La página se está ejecutando desde file://; el borrado remoto se intentará al abrir la versión publicada.';
+ }
+
+ // Completar siempre el reinicio local, aunque la nube no esté disponible.
+ data=cleanData;
+ ['mmp5-demo-data','mmp5-sync-matrix-jumbo','mmp5-sync-matrix-cat','mmp5-navigation-state']
+   .forEach(k=>safeStorageRemove(k));
+ safeStorageSet('mmp5-demo-data',JSON.stringify(cleanData));
+ // Si falló la nube, la próxima sesión técnica enviará la matriz base al Worker.
+ safeStorageSet('mmp5-cloud-choice-v2',cloudReset?'active':'replace');
+ // Mantener la marca de versión de inicio limpio para no disparar otra migración.
+ safeStorageSet('mmp5-clean-start-version','production-clean-v2');
+ footerResetRevealed=false;
+ window.alert(cloudReset
+   ?'Reinicio completado en la nube y en este navegador.'
+   :'Reinicio local completado. No se pudo confirmar el borrado en la nube; se intentará sincronizar la matriz base cuando vuelva a estar disponible la conexión.\n'+cloudError);
+ window.location.reload();
 });
 
 // Sincronización entre pestañas del mismo navegador/origen mediante localStorage.
