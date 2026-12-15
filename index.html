@@ -913,6 +913,11 @@ body.portal-public-view .tech-sheet-grid .tech-value{pointer-events:none}
 }
 
 body.portal-public-view .portal-schedule-sheet button{display:none!important}body.portal-public-view .tech-sheet-page #portal-public-print,body.portal-public-view .tech-sheet-page #portal-public-back{display:none!important}body.portal-public-view .portal-schedule-sheet input,body.portal-public-view .portal-schedule-sheet textarea,body.portal-public-view .portal-schedule-sheet select{pointer-events:none!important;background:transparent!important;color:#172033!important;border-color:#cbd5e1!important}
+
+.portal-live[data-state="live"]{color:#4ade80;border-color:#16a34a;background:rgba(22,163,74,.12)}
+.portal-live[data-state="syncing"]{color:#facc15;border-color:#ca8a04;background:rgba(234,179,8,.12)}
+.portal-live[data-state="offline"]{color:#f87171;border-color:#dc2626;background:rgba(220,38,38,.12)}
+.technician-panel-heading [data-firestore-status]{margin-left:auto;white-space:normal}
 </style>
   <link rel="icon" type="image/png" href="./favicon-96x96.png?v=1.0" sizes="96x96" />
 <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=1.0" />
@@ -920,6 +925,8 @@ body.portal-public-view .portal-schedule-sheet button{display:none!important}bod
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=1.0" />
 <meta name="apple-mobile-web-app-title" content="MMP-5 2026" />
 <link rel="manifest" href="./site.webmanifest?v=1.0" />
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js" defer></script>
 </head>
@@ -1043,7 +1050,7 @@ if(safeStorageGet("mmp5-clean-start-version")!=="production-clean-v2"){
   safeStorageSet("mmp5-clean-start-version","production-clean-v2");
 }
 
-// Fichas técnicas independientes por equipo y bitácora compartida (se sincronizan dentro de data mediante Worker).
+// Fichas técnicas independientes por equipo y bitácora compartida (se sincroniza por equipo en Cloud Firestore).
 const TECH_SHEET_DEFAULTS={
  jumbo:{title:"Jumbo Sandvik DS311",code:"IST.C-001",systems:[
  ["DATOS DEL EQUIPO",[["Marca","SANDVIK"],["Modelo","DS311"],["N° Serie","L12B9185"],["Capacidad","6.3 x 2.1 m"],["Año Fab.","2013"],["Horómetro Actual","499 h"],["Horas de Operación","342 h"],["Zona de Trabajo","PATIO DE MÁQUINAS"],["Estado Operativo","OPERATIVO"]]],
@@ -1781,7 +1788,7 @@ function summary(){
   const keys=['jumbo','cat'].filter(k=>data[k]&&typeof data[k]==='object');
   const inspectionJumbo=portalInspectionProgress('jumbo'),inspectionCat=portalInspectionProgress('cat');
   const ot=portalOTSummary(),next=portalNextService(),activities=portalRecentActivities();
-  return `<section class="portal-heading"><div><div class="portal-eyebrow">MMP-5 2026 · CETEMIN</div><h2>Flota Minera Activa · Portal de Transparencia</h2><p>Estado y proyección de mantenimiento de los equipos · Consulta pública de solo lectura</p></div><span class="portal-live"><i></i> DATOS EN VIVO</span></section>
+  return `<section class="portal-heading"><div><div class="portal-eyebrow">MMP-5 2026 · CETEMIN</div><h2>Flota Minera Activa · Portal de Transparencia</h2><p>Estado y proyección de mantenimiento de los equipos · Consulta pública de solo lectura</p></div><span class="portal-live" data-firestore-status="1" data-state="syncing">● SINCRONIZANDO CON NUBE...</span></section>
     <section class="portal-fleet">${keys.map(equipmentCard).join('')}</section>
     <section class="portal-executives">
       <article class="portal-kpi"><div class="portal-kpi-label">AVANCE INSPECCIÓN TÉCNICA</div><div class="portal-kpi-value portal-kpi-compact">DS311: ${inspectionJumbo.evaluated}/${inspectionJumbo.total} ítems · CAT 966H: ${inspectionCat.evaluated}/${inspectionCat.total} ítems</div><div class="portal-kpi-foot">Ítems evaluados del Formato de Inspección de Mantenimiento.</div></article>
@@ -2858,65 +2865,6 @@ function synchronizeHistoryWithProgram(){
     });
     e.history=kept;
   });
-}
-const MMP5_SYNC_URL="https://mmp5-acceso.fernandeztiburcio123.workers.dev";
-let mmp5RemoteSaveTimer=null,mmp5RemotePollTimer=null,mmp5RemoteUpdateTime=null,mmp5RemoteBusy=false;
-function mmp5SyncHeaders(){return {"content-type":"application/json","x-cetemin-password":sessionStorage.getItem("mmp5-sync-password")||""};}
-async function loadInitialRemoteData(){
-  const response=await fetch(`${MMP5_SYNC_URL}/data`,{headers:mmp5SyncHeaders()});
-  const result=await response.json();
-  if(!response.ok)throw new Error(result.error||"No se pudieron cargar los datos compartidos.");
-  if(result.data&&result.data.jumbo&&result.data.cat){
-    const missingRemoteWorkOrders=!result.data.workOrders||!["jumbo","cat"].every(k=>Array.isArray(result.data.workOrders[k])&&result.data.workOrders[k].length>0);
-    const choice=safeStorageGet("mmp5-cloud-choice-v2"),localInventory=ensureInventoryData(),localWorkOrders=data.workOrders,localWorkHistory=data.workOrderHistory,localCartillas=data.cartillas;
-    if(choice==="replace") { data=JSON.parse(JSON.stringify(seed));ensureInventoryData();ensureWorkOrderData(data);mmp5RemoteUpdateTime=result.updateTime||null;await sendRemoteData();safeStorageSet("mmp5-cloud-choice-v2","active"); }
-    else if(choice==="import"||choice==="active") { data=result.data;if(!data.inventory)data.inventory=localInventory;preserveLocalWorkOrders(data,localWorkOrders,localWorkHistory);preserveLocalCartillas(data,localCartillas);ensureInventoryData();ensureWorkOrderData(data);["jumbo","cat"].forEach(k=>{const m=data[k];if(m&&m.hasReading===undefined)m.hasReading=Number(m.hours)>0||!!m.currentDate;if(m&&m.configured===undefined)m.configured=!!(m.code||m.lastPM);});safeStorageSet("mmp5-demo-data",JSON.stringify(data));mmp5RemoteUpdateTime=result.updateTime||null;if(!result.data.inventory||missingRemoteWorkOrders)await sendRemoteData(); }
-    else {
-      data=result.data;if(!data.inventory)data.inventory=localInventory;preserveLocalWorkOrders(data,localWorkOrders,localWorkHistory);preserveLocalCartillas(data,localCartillas);ensureInventoryData();ensureWorkOrderData(data);["jumbo","cat"].forEach(k=>{const m=data[k];if(m&&m.hasReading===undefined)m.hasReading=Number(m.hours)>0||!!m.currentDate;if(m&&m.configured===undefined)m.configured=!!(m.code||m.lastPM);});safeStorageSet("mmp5-demo-data",JSON.stringify(data));mmp5RemoteUpdateTime=result.updateTime||null;safeStorageSet("mmp5-cloud-choice-v2","import");if(!result.data.inventory||missingRemoteWorkOrders)await sendRemoteData();
-    }
-  } else {ensureInventoryData();mmp5RemoteUpdateTime=null;await sendRemoteData();safeStorageSet("mmp5-cloud-choice-v2","active");}
-}
-async function sendRemoteData(){
-  if(!technicianSession||!sessionStorage.getItem("mmp5-sync-password"))return;
-  mmp5RemoteBusy=true;
-  try{
-    const response=await fetch(`${MMP5_SYNC_URL}/data`,{method:"PUT",headers:mmp5SyncHeaders(),body:JSON.stringify({data})});
-    const result=await response.json();
-    if(!response.ok)throw new Error(result.error||"No se pudieron guardar los cambios compartidos.");
-    if(result.updateTime)mmp5RemoteUpdateTime=result.updateTime;
-  }catch(error){console.error("Error de sincronización MMP-5:",error);}
-  finally{mmp5RemoteBusy=false;}
-}
-function queueRemoteSave(){
-  if(safeStorageGet("mmp5-clean-start-version")==="production-clean-v2"&&!safeStorageGet("mmp5-cloud-choice-v2"))return;
-  if(!technicianSession||!sessionStorage.getItem("mmp5-sync-password"))return;
-  clearTimeout(mmp5RemoteSaveTimer);
-  mmp5RemoteSaveTimer=setTimeout(sendRemoteData,700);
-}
-async function pollRemoteData(){
-  if(safeStorageGet("mmp5-clean-start-version")==="production-clean-v2"&&!safeStorageGet("mmp5-cloud-choice-v2"))return;
-  // La consulta es pública: Vista general se actualiza aunque nadie haya iniciado sesión.
-  // Nunca reemplaza cambios locales que todavía estén pendientes de guardarse.
-  if(mmp5RemoteBusy||mmp5RemoteSaveTimer)return;
-  try{
-    const response=await fetch(`${MMP5_SYNC_URL}/data`,{cache:"no-store"});
-    if(!response.ok)return;
-    const result=await response.json();
-    if(result.data&&result.data.jumbo&&result.data.cat&&result.updateTime&&result.updateTime!==mmp5RemoteUpdateTime){
-      const missingRemoteWorkOrders=!result.data.workOrders||!["jumbo","cat"].every(k=>Array.isArray(result.data.workOrders[k])&&result.data.workOrders[k].length>0);
-      const localInventory=ensureInventoryData(),localSheets=data.techSheets,localAudit=data.techSheetAudit,localWorkOrders=data.workOrders,localWorkHistory=data.workOrderHistory,localCartillas=data.cartillas;data=result.data;if(!data.inventory)data.inventory=localInventory;if(!data.techSheets)data.techSheets=localSheets;if(!data.techSheetAudit)data.techSheetAudit=localAudit;preserveLocalWorkOrders(data,localWorkOrders,localWorkHistory);preserveLocalCartillas(data,localCartillas);ensureInventoryData(data);ensureTechnicalSheetData(data);ensureWorkOrderData(data);mmp5RemoteUpdateTime=result.updateTime;safeStorageSet("mmp5-demo-data",JSON.stringify(data));if(!result.data.inventory||missingRemoteWorkOrders)queueRemoteSave();render();accessLabel();
-    }
-  }catch(error){console.warn("No se pudo consultar la sincronización remota:",error);}
-}
-function startRemoteSync(){stopRemoteSync();pollRemoteData();mmp5RemotePollTimer=setInterval(pollRemoteData,1200);}
-function stopRemoteSync(){if(mmp5RemotePollTimer){clearInterval(mmp5RemotePollTimer);mmp5RemotePollTimer=null;}if(mmp5RemoteSaveTimer){clearTimeout(mmp5RemoteSaveTimer);mmp5RemoteSaveTimer=null;}}
-function persist(){
-  ensureWorkOrderData();
-  synchronizeHistoryWithProgram();
-  safeStorageSet("mmp5-demo-data",JSON.stringify(data));
-  saveNavigationState();
-  queueRemoteSave();
-  window.dispatchEvent(new CustomEvent("mmp5:data-updated"));
 }
 function actualizarVistaGeneralEnVivo(){
   if(view==="general"){render();return;}
@@ -4176,6 +4124,284 @@ function finishCurrentPM(){
 function addHistory(){/* La bitácora oficial solo recibe cierres de PM. */}
 function recordOperationalMilestone(){/* Los cambios intermedios no se archivan en el historial oficial. */}
 
+// Firebase Cloud Firestore: sincronización independiente por equipo.
+const firebaseConfig = {
+  apiKey: "AIzaSyAsZZJ5XEdt-UB-AFh61KjhI-3tnEMbBZQ",
+  authDomain: "mmp-5-2026.firebaseapp.com",
+  projectId: "mmp-5-2026",
+  storageBucket: "mmp-5-2026.firebasestorage.app",
+  messagingSenderId: "221080004630",
+  appId: "1:221080004630:web:c94540eb3f5468f35ced37",
+  measurementId: "G-0N98NPYS1L"
+};
+if (typeof firebase !== "undefined" && !firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const db = typeof firebase !== "undefined" ? firebase.firestore() : null;
+const CMMS_FIRESTORE_COLLECTION = "cmms_cetemin_flota";
+const CMMS_FIRESTORE_DOCS = Object.freeze({ jumbo: "ist_c_001", cat: "ist_c_008" });
+const CMMS_FIRESTORE_META = Object.freeze({
+  jumbo: { code: "IST.C-001", serial: "L12B9185", name: "Jumbo Sandvik DS311" },
+  cat: { code: "IST.C-008", serial: "RYF01051", name: "Cargador frontal CAT 966H" }
+});
+let cmmsFirestoreUnsubs = { jumbo: null, cat: null };
+let cmmsFirestoreSaveTimers = { jumbo: null, cat: null };
+let cmmsFirestoreApplying = false;
+let cmmsFirestorePendingRender = false;
+let cmmsFirestoreWriteCount = 0;
+let cmmsFirestoreStatus = navigator.onLine ? "syncing" : "offline";
+let cmmsFirestoreLastError = null;
+
+function cmmsMachineKey(value) {
+  const v = String(value || "").toLowerCase();
+  if (v === "cat" || v.includes("966h") || v.includes("ist.c-008") || v.includes("ist_c_008")) return "cat";
+  if (v === "jumbo" || v.includes("ds311") || v.includes("ist.c-001") || v.includes("ist_c_001")) return "jumbo";
+  if (view === "cat") return "cat";
+  if (view === "jumbo") return "jumbo";
+  if (typeof selectedMachine !== "undefined" && selectedMachine === "cat") return "cat";
+  if (typeof selectedMachine !== "undefined" && selectedMachine === "jumbo") return "jumbo";
+  return "jumbo";
+}
+function cmmsActiveMachine() {
+  if (view === "cat" || view === "jumbo") return view;
+  if (typeof inspectionState !== "undefined" && inspectionState?.machine) return cmmsMachineKey(inspectionState.machine);
+  if (typeof repuestosCriticosState !== "undefined" && repuestosCriticosState?.machine) return cmmsMachineKey(repuestosCriticosState.machine);
+  if (typeof criticidadState !== "undefined" && criticidadState?.machine) return cmmsMachineKey(criticidadState.machine);
+  if (typeof selectedMachine !== "undefined" && selectedMachine) return cmmsMachineKey(selectedMachine);
+  return "jumbo";
+}
+function cmmsModuleKeys(machine) {
+  const suffix = machine === "cat" ? "966h" : "ds311";
+  const matrix = machine === "cat" ? "cat" : "jumbo";
+  return [
+    `cetemin_repuestos_${suffix}`,
+    `cetemin_inspeccion_${suffix}`,
+    `cetemin_inspeccion_meta_${suffix}`,
+    `cetemin_inspeccion_updated_${suffix}`,
+    `cetemin_criticidad_${suffix}`,
+    `cmms_cetemin_historial_nuevo_${suffix}`,
+    `mmp5-sync-matrix-${matrix}`
+  ];
+}
+function cmmsReadJson(key, fallback) {
+  try { const raw = localStorage.getItem(key); return raw === null ? fallback : JSON.parse(raw); }
+  catch (_) { return fallback; }
+}
+function cmmsChecklistForMachine(machine) {
+  const all = cmmsReadJson("cetemin_checklists_preuso", []);
+  if (!Array.isArray(all)) return [];
+  return all.filter(row => {
+    const tag = String(row?.machine || row?.machineId || row?.equipment || row?.equipmentCode || row?.code || "").toLowerCase();
+    if (machine === "cat") return tag.includes("cat") || tag.includes("966h") || tag.includes("ist.c-008") || tag.includes("ist_c_008");
+    return tag.includes("jumbo") || tag.includes("ds311") || tag.includes("ist.c-001") || tag.includes("ist_c_001");
+  });
+}
+function cmmsBuildFirestorePayload(machine) {
+  const key = machine === "cat" ? "cat" : "jumbo";
+  const source = data && data[key] ? JSON.parse(JSON.stringify(data[key])) : {};
+  const modules = {};
+  cmmsModuleKeys(key).forEach(storageKey => {
+    const value = safeStorageGet(storageKey);
+    modules[storageKey] = value === null ? null : value;
+  });
+  const workOrders = Array.isArray(data?.workOrders?.[key]) ? data.workOrders[key] : [];
+  const workOrderHistory = Array.isArray(data?.workOrderHistory?.[key]) ? data.workOrderHistory[key] : [];
+  const cartillas = Array.isArray(data?.cartillas?.[key]) ? data.cartillas[key] : [];
+  const techSheet = data?.techSheets?.[key] || null;
+  const audit = Array.isArray(data?.techSheetAudit) ? data.techSheetAudit.filter(x => cmmsMachineKey(x?.machine || x?.equipment || x?.equipmentCode) === key) : [];
+  return {
+    schemaVersion: 1,
+    equipment: CMMS_FIRESTORE_META[key],
+    machineData: source,
+    workOrders,
+    workOrderHistory,
+    cartillas,
+    techSheet,
+    techSheetAudit: audit,
+    checklistRecords: cmmsChecklistForMachine(key),
+    modules,
+    updatedAt: typeof firebase !== "undefined" ? firebase.firestore.FieldValue.serverTimestamp() : null,
+    clientUpdatedAt: Date.now()
+  };
+}
+function cmmsMergeChecklistRecords(machine, incoming) {
+  const current = cmmsReadJson("cetemin_checklists_preuso", []);
+  const tagMatches = row => {
+    const tag = String(row?.machine || row?.machineId || row?.equipment || row?.equipmentCode || row?.code || "").toLowerCase();
+    return machine === "cat" ? tag.includes("cat") || tag.includes("966h") || tag.includes("ist.c-008") || tag.includes("ist_c_008") : tag.includes("jumbo") || tag.includes("ds311") || tag.includes("ist.c-001") || tag.includes("ist_c_001");
+  };
+  const untouched = (Array.isArray(current) ? current : []).filter(row => !tagMatches(row));
+  const merged = new Map();
+  [...untouched, ...(Array.isArray(incoming) ? incoming : [])].forEach(row => { if (row?.id) merged.set(String(row.id), row); });
+  try { localStorage.setItem("cetemin_checklists_preuso", JSON.stringify([...merged.values()])); } catch (e) { console.warn("No se pudo actualizar la caché del checklist", e); }
+}
+function cmmsApplyFirestorePayload(machine, payload) {
+  if (!payload || typeof payload !== "object") return;
+  const key = machine === "cat" ? "cat" : "jumbo";
+  cmmsFirestoreApplying = true;
+  try {
+    if (payload.machineData && typeof payload.machineData === "object") data[key] = payload.machineData;
+    if (!data.workOrders) data.workOrders = { jumbo: [], cat: [] };
+    if (!data.workOrderHistory) data.workOrderHistory = { jumbo: [], cat: [] };
+    if (!data.cartillas) data.cartillas = { jumbo: [], cat: [] };
+    if (Array.isArray(payload.workOrders)) data.workOrders[key] = payload.workOrders;
+    if (Array.isArray(payload.workOrderHistory)) data.workOrderHistory[key] = payload.workOrderHistory;
+    if (Array.isArray(payload.cartillas)) data.cartillas[key] = payload.cartillas;
+    if (payload.techSheet) { if (!data.techSheets) data.techSheets = {}; data.techSheets[key] = payload.techSheet; }
+    if (Array.isArray(payload.techSheetAudit)) {
+      const existing = Array.isArray(data.techSheetAudit) ? data.techSheetAudit : [];
+      const other = existing.filter(x => cmmsMachineKey(x?.machine || x?.equipment || x?.equipmentCode) !== key);
+      data.techSheetAudit = [...other, ...payload.techSheetAudit];
+    }
+    if (payload.modules && typeof payload.modules === "object") Object.entries(payload.modules).forEach(([storageKey, value]) => {
+      if (!cmmsModuleKeys(key).includes(storageKey)) return;
+      if (typeof value === "string") safeStorageSet(storageKey, value);
+      else if (value === null) safeStorageRemove(storageKey);
+    });
+    cmmsMergeChecklistRecords(key, payload.checklistRecords);
+    safeStorageSet("mmp5-demo-data", JSON.stringify(data));
+    if (typeof ensureWorkOrderData === "function") ensureWorkOrderData(data);
+    if (typeof ensureTechnicalSheetData === "function") ensureTechnicalSheetData(data);
+  } finally { cmmsFirestoreApplying = false; }
+  const focused = document.activeElement;
+  const editing = focused && (focused.matches("input,textarea,select,[contenteditable='true']") || focused.closest(".modal,[role='dialog']"));
+  if (editing) cmmsFirestorePendingRender = true;
+  else cmmsRefreshActiveViews();
+}
+function cmmsRefreshActiveViews() {
+  cmmsFirestorePendingRender = false;
+  try {
+    if (typeof actualizarVistaGeneralEnVivo === "function") actualizarVistaGeneralEnVivo();
+    if (view === "inventory" && typeof refreshInventorySummary === "function") refreshInventorySummary();
+    if (typeof updateTechnicianPanel === "function") updateTechnicianPanel();
+    if (view === "maintenance-history" && typeof historialRefresh === "function") historialRefresh();
+    if (view !== "general" && typeof render === "function") render();
+  } catch (error) { console.warn("No se pudo refrescar una vista tras sincronizar Firestore", error); }
+}
+document.addEventListener("focusout", () => {
+  if (cmmsFirestorePendingRender) setTimeout(() => {
+    const active = document.activeElement;
+    if (!active || !active.matches("input,textarea,select,[contenteditable='true']")) cmmsRefreshActiveViews();
+  }, 180);
+});
+function cmmsSetFirestoreStatus(status, error) {
+  cmmsFirestoreStatus = status;
+  cmmsFirestoreLastError = error || null;
+  const textByStatus = {
+    live: "● FIRESTORE EN VIVO · SINCRONIZADO",
+    syncing: "● SINCRONIZANDO CON NUBE...",
+    offline: "● MODO OFFLINE · COLA LOCAL",
+    error: "● MODO OFFLINE · COLA LOCAL"
+  };
+  const classByStatus = { live: "live", syncing: "syncing", offline: "offline", error: "offline" };
+  document.querySelectorAll("[data-firestore-status]").forEach(node => {
+    node.textContent = textByStatus[status] || textByStatus.syncing;
+    node.dataset.state = classByStatus[status] || "syncing";
+    node.title = error ? String(error.message || error) : "Estado de conexión de Cloud Firestore";
+  });
+  document.querySelectorAll(".portal-live").forEach(node => {
+    node.textContent = textByStatus[status] || textByStatus.syncing;
+    node.dataset.state = classByStatus[status] || "syncing";
+  });
+}
+function cmmsEnsureFirestoreBadges() {
+  const portal = document.querySelector(".portal-heading .portal-live");
+  if (portal) { portal.dataset.firestoreStatus = "1"; portal.dataset.state = cmmsFirestoreStatus === "live" ? "live" : cmmsFirestoreStatus; }
+  const panelHead = document.querySelector(".technician-panel-heading");
+  if (panelHead && !panelHead.querySelector("[data-firestore-status]")) {
+    const badge = document.createElement("span"); badge.className = "portal-live"; badge.dataset.firestoreStatus = "1"; badge.dataset.state = cmmsFirestoreStatus;
+    panelHead.appendChild(badge);
+  }
+  cmmsSetFirestoreStatus(cmmsFirestoreStatus, cmmsFirestoreLastError);
+}
+function cmmsQueueFirestoreSave(machine) {
+  if (cmmsFirestoreApplying) return;
+  const key = machine === "cat" ? "cat" : "jumbo";
+  const payload = cmmsBuildFirestorePayload(key);
+  const cachePayload = { ...payload, updatedAt: null, clientUpdatedAt: Date.now() };
+  safeStorageSet(`cmms_cetemin_cache_${CMMS_FIRESTORE_DOCS[key]}`, JSON.stringify(cachePayload));
+  if (!navigator.onLine || !db) { cmmsSetFirestoreStatus("offline"); return; }
+  if (cmmsFirestoreSaveTimers[key]) clearTimeout(cmmsFirestoreSaveTimers[key]);
+  cmmsSetFirestoreStatus("syncing");
+  cmmsFirestoreSaveTimers[key] = setTimeout(async () => {
+    cmmsFirestoreSaveTimers[key] = null;
+    try {
+      const ref = db.collection(CMMS_FIRESTORE_COLLECTION).doc(CMMS_FIRESTORE_DOCS[key]);
+      await ref.set(payload, { merge: true });
+      cmmsSetFirestoreStatus("live");
+    } catch (error) {
+      console.error(`Error al guardar ${key} en Cloud Firestore:`, error);
+      cmmsSetFirestoreStatus("offline", error);
+    }
+  }, 450);
+}
+function queueRemoteSave() { cmmsQueueFirestoreSave(cmmsActiveMachine()); }
+async function sendRemoteData() { cmmsQueueFirestoreSave(cmmsActiveMachine()); }
+async function loadInitialRemoteData() { return true; }
+function persist() {
+  if (typeof ensureWorkOrderData === "function") ensureWorkOrderData();
+  if (typeof synchronizeHistoryWithProgram === "function") synchronizeHistoryWithProgram();
+  safeStorageSet("mmp5-demo-data", JSON.stringify(data));
+  if (typeof saveNavigationState === "function") saveNavigationState();
+  cmmsQueueFirestoreSave(cmmsActiveMachine());
+  window.dispatchEvent(new CustomEvent("mmp5:data-updated"));
+}
+function stopRemoteSync() {
+  Object.keys(cmmsFirestoreUnsubs).forEach(key => { if (cmmsFirestoreUnsubs[key]) { cmmsFirestoreUnsubs[key](); cmmsFirestoreUnsubs[key] = null; } });
+  Object.keys(cmmsFirestoreSaveTimers).forEach(key => { if (cmmsFirestoreSaveTimers[key]) { clearTimeout(cmmsFirestoreSaveTimers[key]); cmmsFirestoreSaveTimers[key] = null; } });
+}
+function startRemoteSync() {
+  ["jumbo", "cat"].forEach(machine => {
+    const docId = CMMS_FIRESTORE_DOCS[machine];
+    const cached = cmmsReadJson(`cmms_cetemin_cache_${docId}`, null);
+    if (cached && cached.machineData && (!data[machine] || Number(cached.clientUpdatedAt) > 0)) {
+      cmmsApplyFirestorePayload(machine, cached);
+    }
+  });
+  cmmsEnsureFirestoreBadges();
+  if (!db) { cmmsSetFirestoreStatus("offline", new Error("No se pudo cargar el SDK de Firebase.")); return; }
+  Object.keys(CMMS_FIRESTORE_DOCS).forEach(machine => {
+    if (cmmsFirestoreUnsubs[machine]) return;
+    const ref = db.collection(CMMS_FIRESTORE_COLLECTION).doc(CMMS_FIRESTORE_DOCS[machine]);
+    cmmsFirestoreUnsubs[machine] = ref.onSnapshot({ includeMetadataChanges: true }, snapshot => {
+      if (snapshot.metadata?.hasPendingWrites) return;
+      if (snapshot.exists) {
+        const remote = snapshot.data();
+        const cached = cmmsReadJson(`cmms_cetemin_cache_${CMMS_FIRESTORE_DOCS[machine]}`, null);
+        if (cached && Number(cached.clientUpdatedAt) > Number(remote.clientUpdatedAt || 0)) cmmsQueueFirestoreSave(machine);
+        else cmmsApplyFirestorePayload(machine, remote);
+      } else if (navigator.onLine) cmmsQueueFirestoreSave(machine);
+      cmmsSetFirestoreStatus(!navigator.onLine ? "offline" : (snapshot.metadata?.fromCache ? "syncing" : "live"));
+    }, error => {
+      console.error(`Listener Firestore ${machine}:`, error);
+      cmmsSetFirestoreStatus("offline", error);
+    });
+  });
+}
+window.addEventListener("online", () => {
+  cmmsSetFirestoreStatus("syncing");
+  Object.keys(CMMS_FIRESTORE_DOCS).forEach(machine => cmmsQueueFirestoreSave(machine));
+});
+window.addEventListener("offline", () => cmmsSetFirestoreStatus("offline"));
+window.addEventListener("mmp5:data-updated", () => cmmsQueueFirestoreSave(cmmsActiveMachine()));
+// Captura también los guardados directos de los submódulos que no pasan por persist().
+(function installFirestoreStorageBridge() {
+  if (Storage.prototype.__cmmsFirestoreBridge) return;
+  const originalSetItem = Storage.prototype.setItem;
+  Storage.prototype.setItem = function(key, value) {
+    const result = originalSetItem.call(this, key, value);
+    if (this === window.localStorage && !cmmsFirestoreApplying && typeof cmmsQueueFirestoreSave === "function") {
+      const k = String(key || "");
+      let machine = null;
+      if (/_ds311$|_jumbo$|-jumbo$|historial_nuevo_ds311/.test(k)) machine = "jumbo";
+      else if (/_966h$|_cat$|-cat$|historial_nuevo_966h/.test(k)) machine = "cat";
+      else if (k === "cetemin_checklists_preuso") machine = cmmsActiveMachine();
+      else if (k === "mmp5-demo-data") machine = cmmsActiveMachine();
+      if (machine) cmmsQueueFirestoreSave(machine);
+    }
+    return result;
+  };
+  Object.defineProperty(Storage.prototype, "__cmmsFirestoreBridge", { value: true });
+})();
+
 if(!isTechnician()&&view!=="general")view="general";
 saveNavigationState();
 render();
@@ -4208,40 +4434,26 @@ document.getElementById('footerResetBtn')?.addEventListener('click',async()=>{
  // que una sincronización anterior vuelva a escribir datos antiguos.
  stopRemoteSync();
 
- // En file:// no existe un origen web válido para confirmar la operación remota.
+ // Restablecer cada documento Firestore por separado, sin cruzar datos entre equipos.
  if(window.location.protocol==='http:'||window.location.protocol==='https:'){
    try{
-     const controller=new AbortController();
-     const timeout=setTimeout(()=>controller.abort(),12000);
-     let response;
-     try{
-       response=await fetch(`${MMP5_SYNC_URL}/data`,{
-         method:'PUT',
-         headers:mmp5SyncHeaders(),
-         body:JSON.stringify({data:cleanData}),
-         signal:controller.signal
-       });
-     }finally{clearTimeout(timeout);}
-     const raw=await response.text();
-     let result={};
-     try{result=raw?JSON.parse(raw):{};}catch(_){throw new Error('El servidor devolvió una respuesta no válida.');}
-     if(!response.ok)throw new Error(result.error||`Error HTTP ${response.status}`);
-     cloudReset=true;
-   }catch(error){
-     cloudError=error.name==='AbortError'?'Tiempo de espera agotado al conectar con la nube.':(error.message||'No se pudo conectar con la nube.');
-     console.warn('No se pudo confirmar el reinicio remoto:',error);
-   }
- }else{
-   cloudError='La página se está ejecutando desde file://; el borrado remoto se intentará al abrir la versión publicada.';
- }
+     const writes=['jumbo','cat'].map(machine=>{
+       const equipment=CMMS_FIRESTORE_META[machine];
+       return db.collection(CMMS_FIRESTORE_COLLECTION).doc(CMMS_FIRESTORE_DOCS[machine]).set({
+         schemaVersion:1,equipment,machineData:cleanData[machine],workOrders:[],workOrderHistory:[],cartillas:[],techSheet:null,techSheetAudit:[],checklistRecords:[],modules:{},clientUpdatedAt:Date.now()
+       },{merge:true});
+     });
+     await Promise.all(writes); cloudReset=true;
+   }catch(error){ cloudError=error.message||'No se pudo conectar con Firestore.'; console.warn('No se pudo confirmar el reinicio en Firestore:',error); }
+ }else{ cloudError='La página se está ejecutando desde file://; el reinicio en la nube se intentará al abrir la versión publicada.'; }
 
  // Completar siempre el reinicio local, aunque la nube no esté disponible.
  data=cleanData;
  ['mmp5-demo-data','mmp5-sync-matrix-jumbo','mmp5-sync-matrix-cat','mmp5-navigation-state']
    .forEach(k=>safeStorageRemove(k));
  safeStorageSet('mmp5-demo-data',JSON.stringify(cleanData));
- // Si falló la nube, la próxima sesión técnica enviará la matriz base al Worker.
- safeStorageSet('mmp5-cloud-choice-v2',cloudReset?'active':'replace');
+ // Si falló la nube, la caché local queda reiniciada y se reintentará al recuperar conexión.
+ safeStorageRemove('mmp5-cloud-choice-v2');
  // Mantener la marca de versión de inicio limpio para no disparar otra migración.
  safeStorageSet('mmp5-clean-start-version','production-clean-v2');
  footerResetRevealed=false;
@@ -5064,6 +5276,7 @@ if(typeof MutationObserver!=="undefined"&&document.body){
 }
 
 actualizarVistaGeneralEnVivo();
+
 </script>
   <div id="contenedor-reporte-pdf" aria-hidden="true"></div>
 </body></html>
