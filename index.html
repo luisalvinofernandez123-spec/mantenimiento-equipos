@@ -568,8 +568,16 @@ button.danger{background:rgba(220,38,38,.2);color:#F87171;border:1px solid #EF44
 .portal-metric small{display:block;color:#a1a1aa;font-size:9px;font-weight:900;letter-spacing:.35px;min-height:24px}
 .portal-metric strong{display:block;color:#f4f4f5;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
 .portal-side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;border-left:1px solid #343741;padding-left:15px}
-.portal-gauge{width:112px;height:112px;border-radius:50%;border:7px solid #3f3f46;box-shadow:inset 0 0 0 5px #202127;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.portal-gauge{width:112px;height:112px;border-radius:50%;border:7px solid #3f3f46;box-shadow:inset 0 0 0 5px #202127;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:border-color .25s ease,filter .25s ease}
 .portal-gauge strong{font-size:23px;color:#f8fafc;line-height:1.1}.portal-gauge span{font-size:8px;color:#a1a1aa;font-weight:900;letter-spacing:.5px;margin-top:5px}
+.portal-gauge-badge{display:block;width:max-content;max-width:100%;margin:0 auto 4px;padding:4px 7px;border-radius:20px;font-size:9px;font-weight:900;letter-spacing:.2px}
+.portal-gauge-badge.red{background:#450a0a;color:#fca5a5;border:1px solid #ef4444}
+.portal-gauge-badge.amber{background:#422006;color:#fcd34d;border:1px solid #f59e0b}
+.portal-gauge-message{display:block;font-size:10px;font-weight:800;text-align:center}
+.portal-gauge-message.red{color:#f87171}
+.portal-gauge-message.amber{color:#fbbf24}
+.portal-gauge-message.green{color:#4ade80}
+.portal-gauge-message.neutral{color:#a1a1aa}
 .portal-side-foot{font-size:10px;color:#a1a1aa;text-align:center;min-height:26px}
 .portal-spec-btn{width:100%;max-width:170px;padding:10px 9px;border-radius:8px;background:#eab308;color:#09090b;border:1px solid #ca8a04;font-size:11px;font-weight:900;cursor:pointer}.portal-spec-btn:hover{background:#facc15}
 .portal-executives{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
@@ -1766,7 +1774,13 @@ function equipmentCard(key){
   const target=Number(e?.nextHours)||0,current=Number(e?.hours)||0;
   const intervalBase=target>0?target-250:0;
   const progress=waiting||target<=0?0:Math.max(0,Math.min(100,((current-intervalBase)/250)*100));
-  const remaining=waiting?'—':Math.max(0,Number(e.hoursLeft)||0);
+  const horasFaltantes=waiting?null:Number(e.hoursLeft)||0;
+  const remaining=waiting?'—':Math.max(0,horasFaltantes);
+  const gaugeState=waiting?'neutral':horasFaltantes<=0?'red':horasFaltantes<=30?'amber':'green';
+  const gaugeColor=gaugeState==='red'?'#ef4444':gaugeState==='amber'?'#f59e0b':gaugeState==='green'?'#22c55e':'#3f3f46';
+  const gaugeShadow=gaugeState==='red'?'drop-shadow(0 0 8px rgba(239,68,68,0.55))':gaugeState==='amber'?'drop-shadow(0 0 8px rgba(245,158,11,0.35))':gaugeState==='green'?'drop-shadow(0 0 8px rgba(34,197,94,0.30))':'none';
+  const gaugeBadge=gaugeState==='red'?'VENCIDO / ATRASADO':gaugeState==='amber'?'PRÓXIMO A INGRESAR':'';
+  const gaugeMessage=waiting?'Esperando primera lectura':gaugeState==='red'?'Ingreso requerido hoy':gaugeState==='amber'?'PRÓXIMO A INGRESAR':`${Math.round(progress)}% del intervalo`;
   const last=waiting?'—':`${e.lastPM||'—'}${Number(e.lastHours)>0?' · '+fmt(e.lastHours)+' h':''}`;
   const next=waiting?'—':`${e.nextPM||'—'} · ${fmt(e.nextHours)} h`;
   const entry=waiting?'—':(e.nextDate||'Por estimar');
@@ -1781,7 +1795,7 @@ function equipmentCard(key){
       <div class="portal-metrics"><div class="portal-metric"><small>HORÓMETRO ACTUAL</small><strong>${waiting?'—':fmt(e.hours)+' h'}</strong></div><div class="portal-metric"><small>ÚLTIMO PM EJECUTADO</small><strong>${escapeHtml(last)}</strong></div><div class="portal-metric"><small>PRÓXIMO PM</small><strong>${escapeHtml(next)}</strong></div><div class="portal-metric"><small>INGRESO ESTIMADO</small><strong>${escapeHtml(formatearFechaPeru(entry))}</strong></div></div>
       <div class="portal-last-work"><b>🔧 Último trabajo:</b> ${escapeHtml(lastWork)}</div>
     </div>
-    <aside class="portal-side"><div class="portal-gauge"><strong>${waiting?'—':fmt(remaining)}</strong><span>HORAS<br>FALTANTES</span></div><div class="portal-side-foot">${waiting?'Esperando primera lectura':`${Math.round(progress)}% del intervalo`}</div><div class="portal-actions"><button type="button" class="portal-spec-btn" data-view-equipment="${key}">Ver Ficha Técnica</button><button type="button" class="portal-outline-btn" data-portal-history="${key}">📋 Ver Historial (${historyCount})</button><button type="button" class="portal-outline-btn" data-portal-schedule="${key}">📅 Ver Cronograma</button></div></aside>
+    <aside class="portal-side"><div class="portal-gauge ${gaugeState}" style="border-color:${gaugeColor};filter:${gaugeShadow}"><strong>${waiting?'—':fmt(remaining)}</strong><span>HORAS<br>FALTANTES</span></div><div class="portal-side-foot">${gaugeBadge?`<span class="portal-gauge-badge ${gaugeState}">${gaugeBadge}</span>`:''}<span class="portal-gauge-message ${gaugeState}">${gaugeMessage}</span></div><div class="portal-actions"><button type="button" class="portal-spec-btn" data-view-equipment="${key}">Ver Ficha Técnica</button><button type="button" class="portal-outline-btn" data-portal-history="${key}">📋 Ver Historial (${historyCount})</button><button type="button" class="portal-outline-btn" data-portal-schedule="${key}">📅 Ver Cronograma</button></div></aside>
   </article>`;
 }
 function summary(){
