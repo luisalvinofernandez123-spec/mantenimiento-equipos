@@ -856,9 +856,9 @@ body:not(.tech-logged-in) #inventoryTab { display:none !important; }
 /* Vista General pública: KPIs de taller, bitácora y consulta segura */
 .portal-asset-meta{display:flex;gap:8px 16px;flex-wrap:wrap;margin:0 0 10px;color:#cbd5e1;font-size:10px;font-weight:800}
 .portal-criticality{margin:0 0 12px;color:#fbbf24;font-size:10px;font-weight:900;letter-spacing:.45px}
-.portal-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%;max-width:190px}
-.portal-actions .portal-spec-btn{grid-column:1/-1;max-width:none}
-.portal-outline-btn{min-width:0;padding:8px 6px;border:1px solid #4b5563;border-radius:8px;background:#111827;color:#e5e7eb;font-size:9px;font-weight:900;white-space:nowrap;cursor:pointer}
+.portal-actions{display:flex;flex-wrap:wrap;align-items:stretch;gap:7px;width:100%;max-width:220px}
+.portal-actions .portal-spec-btn{flex:1 0 100%;width:100%;max-width:none}
+.portal-outline-btn{flex:1 1 100%;min-width:max-content;width:100%;padding:8px 7px;border:1px solid #4b5563;border-radius:8px;background:#111827;color:#e5e7eb;font-size:10px;font-weight:900;white-space:nowrap;cursor:pointer}
 .portal-outline-btn:hover{border-color:#eab308;color:#facc15;background:#1f2937}
 .portal-last-work{margin:10px 0 0;padding:8px 10px;border:1px solid #3a3f49;border-radius:8px;background:#151922;color:#cbd5e1;font-size:10px;line-height:1.45}
 .portal-last-work b{color:#fbbf24}
@@ -902,7 +902,7 @@ body.portal-public-view [data-hist-edit],body.portal-public-view [data-hist-dele
 body.portal-public-view .tech-sheet-page{border:0}
 body.portal-public-view .tech-sheet-grid .tech-value{pointer-events:none}
 @media(max-width:900px){.portal-workshop{grid-template-columns:1fr}.portal-ot-layout{grid-template-columns:130px minmax(0,1fr)}.portal-donut{width:125px;height:125px}}
-@media(max-width:650px){.portal-actions{max-width:none;grid-template-columns:1fr 1fr}.portal-workshop{grid-template-columns:1fr}.portal-ot-layout{grid-template-columns:1fr}.portal-donut{width:140px;height:140px}.portal-public-viewer-head{align-items:flex-start;flex-direction:column}}
+@media(max-width:650px){.portal-actions{max-width:none;display:flex;flex-wrap:wrap}.portal-actions .portal-outline-btn{flex:1 1 100%;min-width:max-content;white-space:nowrap}.portal-workshop{grid-template-columns:1fr}.portal-ot-layout{grid-template-columns:1fr}.portal-donut{width:140px;height:140px}.portal-public-viewer-head{align-items:flex-start;flex-direction:column}}
 @media print{
  body.portal-public-view .top,body.portal-public-view .toolbar,body.portal-public-view footer{display:none!important}
  body.portal-public-view main{max-width:none;margin:0;padding:0}
@@ -2313,6 +2313,7 @@ function finishCurrentPM(){
   e.pmOrders=[{id:newId,oculto:false,rows:[{id:`${newId}-row-0`,classification:"PRINCIPAL",type:nextPM,activity:`Mantenimiento preventivo ${nextPM} · ${e.name}`,date:e.nextDate,time:"08:00",duration:standardPMDuration(nextPM),durationAuto:true,responsible:e.responsible||technicianSession?.name||"Técnico de mantenimiento",result:"PROGRAMADO"}]}];
   const nextDateObj=parseLocalDate(e.nextDate);if(nextDateObj)setCalendarToDate(view,nextDateObj);
   persist();
+  cmmsSaveExplicit(view);
   render();
   alert(`PM ${pmType} finalizado.\n\nHistorial guardado.\nSiguiente mantenimiento: ${nextPM} a las ${fmt(nextHours)} h.\n\nPuedes verlo y descargarlo desde la Bitácora Técnica.`);
 }
@@ -3441,7 +3442,7 @@ function inspRenderKpis(){const e=document.getElementById('inspKpis');if(!e)retu
 function inspRenderTable(){const host=document.getElementById('inspTableHost');if(!host)return;const rows=inspFiltered(),groups=[...new Set(rows.map(x=>x.bloque))];const html=groups.map(g=>`<tr class="insp-group"><td colspan="7">${inspEsc(g)} <button class="insp-btn" data-insp-mark-block="${inspEsc(g)}" style="float:right;padding:5px 8px">✓ Marcar bloque BUENO</button></td></tr>`+rows.filter(x=>x.bloque===g).map(x=>{const idx=inspectionState.items.indexOf(x);return `<tr data-insp-row="${idx}"><td class="insp-num">${x.n}</td><td>${inspEsc(x.horas)}</td><td>${inspEsc(x.sistema)}</td><td>${inspEsc(x.act)}</td><td><div class="insp-pills">${[['BUENO','good'],['MALO','bad'],['N/A','na']].map(([v,c])=>`<button type="button" class="insp-pill ${c} ${x.est===v?'active':''}" data-insp-state="${v}" data-insp-index="${idx}">${v}</button>`).join('')}</div></td><td><div class="insp-pills">${[['Alta','high'],['Media','medium'],['Sin falla','clear']].map(([v,c])=>`<button type="button" class="insp-pill ${c} ${x.prio===v?'active':''}" data-insp-prio="${v}" data-insp-index="${idx}">${v}</button>`).join('')}</div></td><td><textarea data-insp-obs="${idx}" placeholder="Observación / acción correctiva...">${inspEsc(x.obs)}</textarea>${x.est==='MALO'?`<button type="button" class="insp-ot" data-insp-ot="${idx}">⚡ Generar OT</button>`:''}</td></tr>`}).join('')).join('');host.innerHTML=`<table id="tablaFormatoInspeccion"><colgroup><col style="width:4%"><col style="width:6%"><col style="width:11%"><col style="width:30%"><col style="width:17%"><col style="width:14%"><col style="width:18%"></colgroup><thead><tr><th>N.º</th><th>Horas</th><th>Sistema</th><th>Actividad</th><th>Estado</th><th>Prioridad</th><th>Observaciones / Acción OT</th></tr></thead><tbody>${html||'<tr><td colspan="7" style="text-align:center;padding:24px;color:#94a3b8">No hay actividades para los filtros seleccionados.</td></tr>'}</tbody></table>`;}
 function renderInspection(){const cat=inspIsCat(),eq=cat?'Cargador frontal CAT 966H':'Jumbo Sandvik DS311',code=cat?'IST.C-008':'IST.C-001',m=inspectionState.meta||{};const systems=[...new Set(inspectionState.items.map(x=>x.sistema))];const tabs=[['all','Todas'],['daily','Diario/10h'],['50','50h'],['100','100h'],['250','250h'],['500','500h'],['1000','1000h'],['2000','2000h'],['other','Otros/Eventual']];return `<section class="insp-shell"><header class="insp-head"><div><h2>7. Formato de Inspección de Mantenimiento (Programa por Intervalos)</h2><div class="insp-subtitle"><b>${eq} · ${code}</b><br>Ubicación: CETEMIN, sede IRQ – Chosica, Lima | Carrera: MMP | Sección: 5</div></div><div class="insp-actions"><button type="button" class="insp-btn preview" id="inspPreview">Vista Previa / PDF Oficial</button><button type="button" class="insp-btn add" id="inspAdd">+ Nueva Actividad</button></div></header><div class="insp-meta"><label>Fecha<input data-insp-meta="fecha" value="${inspEsc(m.fecha)}" placeholder="16/11/2026 al 23/11/2026"></label><label>Horómetro (h)<input data-insp-meta="horometro" type="number" step="0.1" value="${inspEsc(m.horometro)}"></label><label>Operador / Mecánico<input data-insp-meta="operador" value="${inspEsc(m.operador)}"></label><label>${cat?'Manual Ref':'Código / Versión'}<input data-insp-meta="codigo" value="${inspEsc(m.codigo)}"></label>${cat?`<label>Prefijo de serie<input data-insp-meta="prefijo" value="${inspEsc(m.prefijo)}"></label><label>N.º de serie<input data-insp-meta="serie" value="${inspEsc(m.serie)}"></label>`:`<label>Horas Percusión<input data-insp-meta="percusion" type="number" step="0.1" value="${inspEsc(m.percusion)}"></label><label>Horas Compresor<input data-insp-meta="compresor" type="number" step="0.1" value="${inspEsc(m.compresor)}"></label>`}</div><div class="insp-kpis" id="inspKpis"></div><div class="insp-tabs">${tabs.map(([k,v])=>`<button type="button" class="insp-tab ${inspectionState.tab===k?'active':''}" data-insp-tab="${k}">${v}</button>`).join('')}</div><div class="insp-tools"><input id="inspSearch" type="search" placeholder="Buscar actividad, sistema u observación..." value="${inspEsc(inspectionState.search)}"><select id="inspSystem"><option value="">Todos los sistemas</option>${systems.map(x=>`<option value="${inspEsc(x)}" ${inspectionState.system===x?'selected':''}>${inspEsc(x)}</option>`).join('')}</select><button type="button" class="insp-btn save" id="inspSave">Guardar Inspección</button><span class="insp-save-state" id="inspSaveState" aria-live="polite"></span></div><div class="insp-table-wrap" id="inspTableHost"></div></section>`;}
 function inspMetaUpdate(){const m={};document.querySelectorAll('[data-insp-meta]').forEach(el=>m[el.dataset.inspMeta]=el.value);inspectionState.meta=m;safeStorageSet(inspMetaKey(),JSON.stringify(m));}
-function inspSave(){inspMetaUpdate();inspPersist();const e=document.getElementById('inspSaveState');if(e){e.textContent='✅ ¡Inspección Guardada!';if(inspectionState.timer)clearTimeout(inspectionState.timer);inspectionState.timer=setTimeout(()=>{if(e)e.textContent='';},2800);}}
+function inspSave(){inspMetaUpdate();inspPersist();cmmsSaveExplicit(inspectionState.machine);const e=document.getElementById('inspSaveState');if(e){e.textContent='✅ ¡Inspección Guardada!';if(inspectionState.timer)clearTimeout(inspectionState.timer);inspectionState.timer=setTimeout(()=>{if(e)e.textContent='';},2800);}}
 function inspMarkBlock(block){if(!isTechnician()){alert('El modo público es de solo lectura.');return;}inspectionState.items.forEach(x=>{if(x.bloque===block){x.est='BUENO';if(!x.prio)x.prio='Sin falla';}});inspPersist();inspRenderKpis();inspRenderTable();}
 function inspAddActivity(){if(!isTechnician()){alert('El modo público es de solo lectura.');return;}const act=prompt('Descripción de la nueva actividad:');if(!act||!act.trim())return;const sistema=prompt('Sistema (Motor, Hidráulico, Eléctrico, etc.):','Motor')||'General';const horas=prompt('Intervalo en horas (0 para diario, o Eventual):','250')||'250';const bloque=horas.toLowerCase()==='eventual'?'Cuando sea necesario':horas==='0'?'Servicio diario / cada turno':`Cada ${horas} horas`;const n=Math.max(0,...inspectionState.items.map(x=>Number(x.n)||0))+1;inspectionState.items.push({n,bloque,horas,sistema,act:act.trim(),est:'',prio:'',obs:''});inspPersist();render();}
 function inspGenerateOT(index){if(!isTechnician()){alert('El modo público es de solo lectura.');return;}const item=inspectionState.items[index];if(!item||item.est!=='MALO')return;const key=selectedMachine==='cat'?'cat':'jumbo';ensureWorkOrderData();const list=data.workOrders[key]||[];let o=list.filter(x=>String(x.status||'').toUpperCase()==='EN PROCESO').sort((a,b)=>Number(b.number||0)-Number(a.number||0))[0];if(!o){const n=Math.max(0,...list.map(x=>Number(x.number)||0))+1;o=otBase(key,String(n).padStart(3,'0'));o.id=`ot-${key}-${n}-${Date.now()}`;o.date=toISODateLocal(new Date());o.status='EN PROCESO';o.failure=[];o.work=[];o.pending=[];o.parts=[];o.recommendations=[];list.push(o);data.workOrders[key]=list;}const failure=`INSPECCIÓN ${item.bloque} · Ítem ${item.n} · ${item.sistema}: ${item.act}${item.obs?' · Observación: '+item.obs:''}`;o.component=item.sistema;o.cause='Hallazgo detectado en Formato de Inspección de Mantenimiento.';o.failure=Array.isArray(o.failure)?o.failure:[];if(!o.failure.includes(failure))o.failure.push(failure);o.pending=Array.isArray(o.pending)?o.pending:[];if(!o.pending.includes(failure))o.pending.push(failure);o.updatedAt=Date.now();activeWorkOrderId=o.id;view='work-order';saveNavigationState();persist();render();}
@@ -3619,8 +3620,8 @@ function renderWorkOrder(){
  <div class="ot-footer-actions"><span class="ot-sync-state">${logged?'Los cambios se guardan localmente y se sincronizan mediante el Worker.':'Solo lectura'}</span><button type="button" class="ot-save" data-ot-save ${ro?'disabled':''}>Guardar OT (En Proceso)</button><button type="button" class="ot-close" data-ot-close ${ro?'disabled':''}>✓ Cerrar OT y Registrar</button></div></section>`;
 }
 function otRecalcDuration(o){if(!o.start||!o.end)return;o.duration=(()=>{const [sh,sm]=o.start.split(':').map(Number),[eh,em]=o.end.split(':').map(Number);let mins=eh*60+em-(sh*60+sm);if(mins<0)mins+=1440;return `${String(Math.floor(mins/60)).padStart(2,'0')}:${String(mins%60).padStart(2,'0')}`;})();}
-function otNew(){if(!isTechnician())return;const list=otList(),n=Math.max(0,...list.map(x=>Number(x.number)||0))+1,o=otBase(techSheetKey(),String(n).padStart(3,'0'));o.id=`ot-${techSheetKey()}-${n}-${Date.now()}`;o.date=toISODateLocal(new Date());o.machine=techSheetKey()==='jumbo'?'JUMBO EMPERNADOR DS 311 - MARCA SANDVIK':'CARGADOR FRONTAL 966H - MARCA CATERPILLAR (CAT)';o.component='';o.cause='';o.failure=[];o.work=[];o.pending=[];o.parts=[];o.recommendations=[];o.meter='';o.start='';o.end='';o.duration='';o.personnel=[];o.authorizations=o.authorizations.map(a=>({...a}));list.push(o);activeWorkOrderId=o.id;persist();render();}
-function otSave(){const o=otCurrent();if(!o||!isTechnician()||o.status==='CERRADA')return;o.updatedAt=Date.now();o.status='EN PROCESO';persist();render();}
+function otNew(){if(!isTechnician())return;const list=otList(),n=Math.max(0,...list.map(x=>Number(x.number)||0))+1,o=otBase(techSheetKey(),String(n).padStart(3,'0'));o.id=`ot-${techSheetKey()}-${n}-${Date.now()}`;o.date=toISODateLocal(new Date());o.machine=techSheetKey()==='jumbo'?'JUMBO EMPERNADOR DS 311 - MARCA SANDVIK':'CARGADOR FRONTAL 966H - MARCA CATERPILLAR (CAT)';o.component='';o.cause='';o.failure=[];o.work=[];o.pending=[];o.parts=[];o.recommendations=[];o.meter='';o.start='';o.end='';o.duration='';o.personnel=[];o.authorizations=o.authorizations.map(a=>({...a}));list.push(o);activeWorkOrderId=o.id;persist();cmmsSaveExplicit(techSheetKey());render();}
+function otSave(){const o=otCurrent();if(!o||!isTechnician()||o.status==='CERRADA')return;o.updatedAt=Date.now();o.status='EN PROCESO';persist();cmmsSaveExplicit(techSheetKey());render();}
 function otClose(){
  const o=otCurrent();if(!o||!isTechnician()||o.status==='CERRADA')return;
  if(!confirm(`¿Cerrar y registrar la OT N.º ${o.number} del equipo ${o.code}?`))return;
@@ -3632,7 +3633,7 @@ function otClose(){
  const pmTypes={'Preventivo - PM1 (250H)':'PM1','Preventivo - PM2 (500H)':'PM2','Preventivo - PM3 (1000H)':'PM3','Preventivo - PM4 (2000H)':'PM4'};
  let pmUpdated=false;const pmCode=pmTypes[o.type],meterText=String(o.meter??'').trim(),meter=Number(meterText);
  if(pmCode&&meterText!==''&&Number.isFinite(meter)&&meter>=0){equipment.hasReading=true;equipment.hours=roundHourmeter(meter);equipment.lastHours=roundHourmeter(meter);equipment.lastDate=o.date;equipment.currentDate=o.date;equipment.lastPM=pmCode;calculatePM(equipment,false);pmUpdated=true;}
- persist();render();alert(`OT N.º ${o.number} cerrada y registrada en el historial del equipo.${pmUpdated?' Se actualizó el cumplimiento del ciclo preventivo.': ' No se modificó el ciclo de 250H.'}`);
+ persist();cmmsSaveExplicit(key);render();alert(`OT N.º ${o.number} cerrada y registrada en el historial del equipo.${pmUpdated?' Se actualizó el cumplimiento del ciclo preventivo.': ' No se modificó el ciclo de 250H.'}`);
 }
 function otPullMeter(){const e=data[techSheetKey()];if(e?.hasReading){const o=otCurrent();o.meter=String(roundHourmeter(e.hours));persist();render();}else alert('El Programa todavía no tiene una lectura de horómetro registrada para este equipo.');}
 function otPdf(){const o=otCurrent();if(!o)return;const esc=otEscape,sections=[['1. CABECERA Y DATOS GENERALES',[['Correlativo',o.number],['Fecha',o.date],['Máquina',o.machine],['Ubicación',o.location],['Código Activo',o.code],['Serie',o.serial],['Tipo',o.type],['Horómetro',o.meter]]],['2. REPORTE DE FALLA',[['Localización',o.locations.join(', ')],['Prioridad',o.priority]]],['3. CONTROL DE TIEMPOS',[['Inicio',o.start],['Finalización',o.end],['Duración',o.duration],['Carrera',o.career],['Admisión',o.admission],['Aula',o.classroom]]],['4. COMPONENTE, CAUSA Y REPORTE',[['Componente',o.component],['Causa',o.cause],['Reporte',o.failure.map((x,i)=>`${i+1}. ${x}`).join('\n')]]],['5. EJECUCIÓN',[['Trabajo realizado',o.work.map((x,i)=>`${i+1}. ${x}`).join('\n')],['Pendientes',o.pending.map((x,i)=>`${i+1}. ${x}`).join('\n')]]],['6. REPUESTOS',[['Repuestos',o.parts.map((p,i)=>`${i+1}. ${p.join(' | ')}`).join('\n')]]],['7. RECOMENDACIONES',[['Recomendaciones',o.recommendations.map((x,i)=>`${i+1}. ${x}`).join('\n')]]],['8. PERSONAL MECÁNICO',[['Personal',o.personnel.map(p=>`${p.role} | ${p.name} | DNI ${p.dni} | ${p.assignment}`).join('\n')]]],['9. SEGUIMIENTO Y AUTORIZACIONES',[['Firmas',o.authorizations.map(a=>`${a.role}: ${a.name} | ${a.signature} | ${a.date}`).join('\n')]]]];
@@ -3686,10 +3687,10 @@ function renderCartillas(){ensureWorkOrderData();const key=cartillaKey(),eq=key=
 function cartillaPersistRender(){const r=cartillaCurrent();if(r){r.updatedAt=Date.now();persist();}render()}
 function cartillaExport(){const r=cartillaCurrent();if(!r)return;const key=cartillaKey(),eq=key==='jumbo'?'Jumbo Sandvik DS311 · IST.C-001':'Cargador Frontal CAT 966H · IST.C-008';const groups=Array.from(new Set(r.tasks.map(t=>t.system)));const html=`<!doctype html><html><head><meta charset="utf-8"><title>Cartilla ${eq}</title><style>@page{size:A4;margin:10mm}body{font:10px Arial;color:#1f2937}header{background:#0b2240;color:#fff;padding:14px;border-bottom:5px solid #f5b800}h1{font-size:17px;margin:0 0 6px}h2{font-size:12px;background:#0b2240;color:#fff;padding:7px;margin:12px 0 4px}table{width:100%;border-collapse:collapse;font-size:8px}th{background:#f5b800}td,th{border:1px solid #9ca3af;padding:5px;vertical-align:top}.meta{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:12px 0}.sign{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:55px;text-align:center}.sign div{border-top:1px solid #333;padding-top:7px;font-weight:bold}.summary{padding:9px;border:1px solid #0b2240;margin:10px 0}</style></head><body><header><h1>CARTILLA DE MANTENIMIENTO PREVENTIVO</h1><b>CETEMIN · ${eq}</b></header><div class="meta"><span>OT: ${otEscape(r.manualOT||ordersText(r,key))}</span><span>Horómetro: ${otEscape(r.meter)} h</span><span>Mecánico: ${otEscape(r.mechanic)}</span><span>Fecha: ${otEscape(formatearFechaPeru(r.date))}</span><span>Inicio: ${otEscape(r.start)}</span><span>Final: ${otEscape(r.end)}</span></div><div class="summary">Cumplimiento: ${r.tasks.filter(t=>['REALIZADO','OBSERVADO','N/A'].includes(t.state)||(t.state==='PENDIENTE'&&t.stateTouched)).length}/${r.tasks.length} tareas · ${Math.round(r.tasks.filter(t=>['REALIZADO','OBSERVADO','N/A'].includes(t.state)||(t.state==='PENDIENTE'&&t.stateTouched)).length/Math.max(1,r.tasks.length)*100)}%</div>${groups.map(g=>`<h2>${otEscape(g)}</h2><table><thead><tr><th>#</th><th>Actividad</th><th>Código</th><th>Mantto</th><th>Herramientas</th><th>Estado</th><th>Observación</th></tr></thead><tbody>${r.tasks.map((t,i)=>t.system===g?`<tr><td>${i+1}</td><td>${t.id.startsWith("extra-")?`<textarea data-cart-extra="${i}" placeholder="Describa la tarea...">${otEscape(t.activity)}</textarea>`:otEscape(t.activity)}</td><td>${otEscape(t.code)}</td><td>${otEscape(t.type)}</td><td>${otEscape(t.tools)}</td><td>${otEscape(t.state)}</td><td>${otEscape(t.observation)}</td></tr>`:'').join('')}</tbody></table>`).join('')}<div class="sign"><div>MECÁNICO EJECUTOR</div><div>SUPERVISOR / INSTRUCTOR CETEMIN</div><div>JEFE DE TALLER / SSOMA</div></div><script>window.onload=()=>window.print()<\/script></body></html>`;const w=window.open('','_blank');if(!w){alert('El navegador bloqueó la ventana PDF.');return;}w.document.write(html);w.document.close();}
 function ordersText(r,key){return (data.workOrders?.[key]||[]).find(o=>o.id===r.otId)?.number||'Sin vincular'}
-function cartillaSave(){const r=cartillaCurrent();if(!r||!isTechnician())return;const key=cartillaKey(),order=(data.workOrders?.[key]||[]).find(o=>o.id===r.otId);let transferred=false;if(order&&String(order.status||'').toUpperCase()!=='CERRADA'){transferred=true;const done=r.tasks.filter(t=>t.state==='REALIZADO').map(t=>`${t.system}: ${t.activity}${t.observation?' — '+t.observation:''}`);const pending=r.tasks.filter(t=>t.state==='OBSERVADO').map(t=>`${t.system}: ${t.activity}${t.observation?' — '+t.observation:''}`);order.work=Array.isArray(order.work)?order.work:[];order.pending=Array.isArray(order.pending)?order.pending:[];order.work.push(...done.filter(x=>!order.work.includes(x)));order.pending.push(...pending.filter(x=>!order.pending.includes(x)));order.meter=r.meter||order.meter;order.updatedAt=Date.now();}r.updatedAt=Date.now();persist();alert('Cartilla guardada y sincronizada. '+(transferred?'Los ítems realizados y observados se registraron en la OT.':order?'La OT está cerrada; la cartilla se guardó sin modificarla.':'No se vinculó una OT.'));render()}
+function cartillaSave(){const r=cartillaCurrent();if(!r||!isTechnician())return;const key=cartillaKey(),order=(data.workOrders?.[key]||[]).find(o=>o.id===r.otId);let transferred=false;if(order&&String(order.status||'').toUpperCase()!=='CERRADA'){transferred=true;const done=r.tasks.filter(t=>t.state==='REALIZADO').map(t=>`${t.system}: ${t.activity}${t.observation?' — '+t.observation:''}`);const pending=r.tasks.filter(t=>t.state==='OBSERVADO').map(t=>`${t.system}: ${t.activity}${t.observation?' — '+t.observation:''}`);order.work=Array.isArray(order.work)?order.work:[];order.pending=Array.isArray(order.pending)?order.pending:[];order.work.push(...done.filter(x=>!order.work.includes(x)));order.pending.push(...pending.filter(x=>!order.pending.includes(x)));order.meter=r.meter||order.meter;order.updatedAt=Date.now();}r.updatedAt=Date.now();persist();cmmsSaveExplicit(key);alert('Cartilla guardada y sincronizada. '+(transferred?'Los ítems realizados y observados se registraron en la OT.':order?'La OT está cerrada; la cartilla se guardó sin modificarla.':'No se vinculó una OT.'));render()}
 document.addEventListener('click',ev=>{const tab=ev.target.closest('[data-cart-tab]');if(tab){cartillaState.tab=tab.dataset.cartTab;const r=cartillaCurrent();if(r&&r.interval!==cartillaState.tab)cartillaState.recordId=null;render();return}if(ev.target.closest('[data-cart-new]')){cartillaNew();return}const state=ev.target.closest('[data-cart-state]');if(state){const r=cartillaCurrent();if(!r||!isTechnician())return;r.tasks[Number(state.dataset.cartIndex)].state=state.dataset.cartState;r.tasks[Number(state.dataset.cartIndex)].stateTouched=true;cartillaPersistRender();return}if(ev.target.closest('[data-cart-add-task]')){const r=cartillaCurrent();if(r&&isTechnician()){r.tasks.push({id:`extra-${Date.now()}`,system:'TAREA ADICIONAL',activity:'',code:'N/A',type:'Preventivo',tools:'',note:'',state:'',stateTouched:false,observation:''});cartillaPersistRender()}return}if(ev.target.closest('[data-cart-save]')){cartillaSave();return}if(ev.target.closest('[data-cart-pdf]')){cartillaExport();return}});
 document.addEventListener('change',ev=>{if(ev.target.matches('[data-cart-history]')){cartillaState.recordId=ev.target.value||null;const r=cartillaCurrent();if(r)cartillaState.tab=r.interval;render();return}if(ev.target.matches('[data-cart-field]')){const r=cartillaCurrent();if(!r||!isTechnician())return;r[ev.target.dataset.cartField]=ev.target.value;if(ev.target.dataset.cartField==='otId'){const o=(data.workOrders?.[cartillaKey()]||[]).find(x=>x.id===r.otId);if(o)cartillaApplyOrder(r,o,true)}cartillaPersistRender()}});
-document.addEventListener('input',ev=>{if(ev.target.matches('[data-cart-observation]')){const r=cartillaCurrent();if(!r||!isTechnician())return;r.tasks[Number(ev.target.dataset.cartObservation)].observation=ev.target.value;r.updatedAt=Date.now();safeStorageSet('mmp5-demo-data',JSON.stringify(data));queueRemoteSave()}if(ev.target.matches('[data-cart-extra]')){const r=cartillaCurrent();if(r&&isTechnician()){r.tasks[Number(ev.target.dataset.cartExtra)].activity=ev.target.value;safeStorageSet('mmp5-demo-data',JSON.stringify(data));queueRemoteSave()}}});
+document.addEventListener('input',ev=>{if(ev.target.matches('[data-cart-observation]')){const r=cartillaCurrent();if(!r||!isTechnician())return;r.tasks[Number(ev.target.dataset.cartObservation)].observation=ev.target.value;r.updatedAt=Date.now();safeStorageSet('mmp5-demo-data',JSON.stringify(data))}if(ev.target.matches('[data-cart-extra]')){const r=cartillaCurrent();if(r&&isTechnician()){r.tasks[Number(ev.target.dataset.cartExtra)].activity=ev.target.value;safeStorageSet('mmp5-demo-data',JSON.stringify(data))}}});
 
 function render(){
   document.body.classList.toggle("portal-public-view",!!portalPublicView);
@@ -3749,9 +3750,15 @@ function render(){
     };
     matrix.addEventListener('input',onMatrixEdit);
     matrix.addEventListener('change',onMatrixEdit);
-    matrix.addEventListener('click',(ev)=>{const btn=ev.target.closest('[data-add-hours]');if(!btn)return;const input=matrix.querySelector('[data-program-field="hours"]');if(!input||btn.disabled)return;const increment=Number(btn.dataset.addHours)||0;e.hours=roundHourmeter(roundHourmeter(e.hours)+increment);e.currentDate=toISODateLocal(new Date());calculatePM(e,false);input.value=e.hours;const dateInput=matrix.querySelector('[data-program-field="currentDate"]');if(dateInput)dateInput.value=e.currentDate;persist();refreshProgramComputedDOM(e);});
+    matrix.addEventListener('click',(ev)=>{
+      const saveReading=ev.target.closest('[data-save-reading]');
+      if(saveReading){if(!isTechnician())return;persist();cmmsSaveExplicit(key);refreshProgramComputedDOM(e);saveReading.textContent='✓ Lectura sincronizada';return;}
+      const saveProgram=ev.target.closest('[data-save-program]');
+      if(saveProgram){if(!isTechnician())return;persist();cmmsSaveExplicit(key);saveProgram.textContent='✓ Programa sincronizado';return;}
+      const btn=ev.target.closest('[data-add-hours]');if(!btn)return;const input=matrix.querySelector('[data-program-field="hours"]');if(!input||btn.disabled)return;const increment=Number(btn.dataset.addHours)||0;e.hours=roundHourmeter(roundHourmeter(e.hours)+increment);e.hasReading=true;e.currentDate=toISODateLocal(new Date());calculatePM(e,false);input.value=e.hours;const dateInput=matrix.querySelector('[data-program-field="currentDate"]');if(dateInput)dateInput.value=e.currentDate;persist();cmmsSaveExplicit(key);refreshProgramComputedDOM(e);
+    });
     const scheduleBtn=document.getElementById('schedule-pm');if(scheduleBtn)scheduleBtn.onclick=()=>{
-      syncProgramToSchedule(e,key);recordSyncMatrixSnapshot(key,e,'SINCRONIZAR / PROGRAMAR');render();
+      syncProgramToSchedule(e,key);recordSyncMatrixSnapshot(key,e,'SINCRONIZAR / PROGRAMAR');cmmsSaveExplicit(key);render();
       window.alert(`Cronograma actualizado: ${e.nextPM} · ${e.nextDate}. Duración base asignada: ${standardPMDuration(e.nextPM).toFixed(1)} h (editable).`);
     };
   }
@@ -3876,6 +3883,7 @@ function render(){
         }
 
         persist();
+        cmmsSaveExplicit(view);
         const toastKey=`${view}_${oIdx}`;
         savedOrderToast[toastKey]=true;
         render();
@@ -4017,6 +4025,7 @@ function renderProgramMatrix(e){
       <div class="cycle-heading"><strong>PISTA DE CICLO · 2.000 HORAS</strong><span>8 estaciones · intervalo 250 h</span></div>
       <div id="program-cycle-live">${waiting?'<div class="history-empty">En espera de configuración y primera lectura real.</div>':renderProgramCycleExcel(e)}</div>
       <div class="scope-card"><div class="scope-title">ALCANCE TÉCNICO · ${escapeHtml(e.nextPM||'—')}</div><div class="scope-copy" id="program-estimated-scope">${escapeHtml(waiting?'Se mostrará al ingresar la primera lectura.':(e.nextScope||e.nextPM||''))}</div></div>
+      <div class="actions"><button type="button" class="cockpit-sync" data-save-reading ${isTechnician()?'':'disabled'}>💾 Guardar lectura de horómetro</button></div>
     </section>
     <section class="cockpit-module cockpit-right">
       <div class="cockpit-head"><div class="cockpit-kicker">02 / TELEMETRÍA Y PROYECCIÓN</div><span class="cockpit-index">02 / 02</span></div>
@@ -4029,7 +4038,7 @@ function renderProgramMatrix(e){
       <div class="projection-days" data-projection="days">${waiting?'Días faltantes: —':`${days>0?`Ingreso en ${days} días`:'Ingreso requerido hoy'}<small>Fecha estimada: <span data-projection="date">${escapeHtml(e.nextDate||'—')}</span></small>`}</div>
       <button class="cockpit-sync" id="schedule-pm" ${waiting||!isTechnician()?'disabled':''}>Sincronizar / Programar en Cronograma →</button>
     </section>
-  </div><div class="actions"><span class="auto-save-note" role="status">${waiting?'Configure el equipo e ingrese la primera lectura para activar la proyección.':'✓ Lectura y proyección guardadas automáticamente'}</span></div>`;
+  </div><div class="actions"><button type="button" class="cockpit-sync" data-save-program ${isTechnician()?'':'disabled'}>💾 Guardar programa / cronograma</button><span class="auto-save-note" role="status">${waiting?'Configure el equipo e ingrese la primera lectura para activar la proyección.':'Los cambios locales se conservan; use Guardar para sincronizar con Firestore.'}</span></div>`;
 }
 function renderSyncMatrixHistory(key,e){
   const rows=readSyncMatrixHistory(key);
@@ -4252,9 +4261,39 @@ function cmmsMergeChecklistRecords(machine, incoming) {
   [...untouched, ...(Array.isArray(incoming) ? incoming : [])].forEach(row => { if (row?.id) merged.set(String(row.id), row); });
   try { localStorage.setItem("cetemin_checklists_preuso", JSON.stringify([...merged.values()])); } catch (e) { console.warn("No se pudo actualizar la caché del checklist", e); }
 }
+function cmmsPreserveFocusedEditor(focused, machine) {
+  if (!focused || !focused.matches("input,textarea,select,[contenteditable='true']")) return;
+  const value = focused.isContentEditable ? focused.textContent : focused.value;
+  const key = machine === "cat" ? "cat" : "jumbo";
+  try {
+    if (focused.matches("[data-program-field]")) {
+      const field = focused.dataset.programField;
+      if (data[key]) { data[key][field] = value; if (field === "hours") { data[key].hasReading = String(value).trim() !== ""; calculatePM(data[key], false); } }
+    } else if (focused.matches(".pm-field-input")) {
+      const row = data[key]?.pmOrders?.[Number(focused.dataset.order)]?.rows?.[Number(focused.dataset.row)];
+      if (row) row[focused.dataset.field] = value;
+    } else if (focused.matches("[data-ot-field]")) {
+      const order = (data.workOrders?.[key] || []).find(x => x.id === activeWorkOrderId);
+      if (order) order[focused.dataset.otField] = value;
+    } else if (focused.matches("[data-cart-field]")) {
+      const record = (data.cartillas?.[key] || []).find(x => x.id === cartillaState?.recordId);
+      if (record) record[focused.dataset.cartField] = value;
+    } else if (focused.matches("[data-insp-meta]")) {
+      if (typeof inspectionState !== "undefined") { inspectionState.meta = inspectionState.meta || {}; inspectionState.meta[focused.dataset.inspMeta] = value; safeStorageSet(inspMetaKey(), JSON.stringify(inspectionState.meta)); }
+    } else if (focused.matches("[data-insp-obs]")) {
+      const item = inspectionState?.items?.[Number(focused.dataset.inspObs)]; if (item) item.obs = value;
+    } else if (focused.matches("[data-chk-field]")) {
+      const record = typeof chkRecord === "function" ? chkRecord() : null; if (record) record[focused.dataset.chkField] = value;
+    } else if (focused.matches("[data-chk-observation]")) {
+      const record = typeof chkRecord === "function" ? chkRecord() : null; if (record) { record.observations = record.observations || {}; record.observations[focused.dataset.chkObservation] = value; }
+    }
+  } catch (error) { console.warn("No se pudo conservar temporalmente el campo activo durante la sincronización:", error); }
+}
 function cmmsApplyFirestorePayload(machine, payload) {
   if (!payload || typeof payload !== "object") return;
   const key = machine === "cat" ? "cat" : "jumbo";
+  const focusedEditor = document.activeElement;
+  const hadFocusedEditor = !!(focusedEditor && focusedEditor.matches("input,textarea,select,[contenteditable='true']"));
   cmmsFirestoreApplying = true;
   try {
     if (payload.machineData && typeof payload.machineData === "object") data[key] = payload.machineData;
@@ -4275,7 +4314,16 @@ function cmmsApplyFirestorePayload(machine, payload) {
       if (typeof value === "string") safeStorageSet(storageKey, value);
       else if (value === null) safeStorageRemove(storageKey);
     });
+    // Reflejar también los módulos que mantienen una copia en memoria mientras están abiertos.
+    if (typeof inspectionState !== "undefined" && inspectionState.machine === key) {
+      const suffix = key === "cat" ? "966h" : "ds311";
+      const incomingItems = cmmsReadJson(`cetemin_inspeccion_${suffix}`, null);
+      const incomingMeta = cmmsReadJson(`cetemin_inspeccion_meta_${suffix}`, null);
+      if (Array.isArray(incomingItems)) inspectionState.items = incomingItems;
+      if (incomingMeta && typeof incomingMeta === "object") inspectionState.meta = incomingMeta;
+    }
     cmmsMergeChecklistRecords(key, payload.checklistRecords);
+    if (hadFocusedEditor && cmmsActiveMachine() === key) cmmsPreserveFocusedEditor(focusedEditor, key);
     safeStorageSet("mmp5-demo-data", JSON.stringify(data));
     if (typeof ensureWorkOrderData === "function") ensureWorkOrderData(data);
     if (typeof ensureTechnicalSheetData === "function") ensureTechnicalSheetData(data);
@@ -4300,6 +4348,14 @@ document.addEventListener("focusout", () => {
     const active = document.activeElement;
     if (!active || !active.matches("input,textarea,select,[contenteditable='true']")) cmmsRefreshActiveViews();
   }, 180);
+});
+document.addEventListener("click", event => {
+  const saveProgram = event.target.closest?.("[data-save-program]");
+  if (!saveProgram || !isTechnician()) return;
+  const machine = cmmsActiveMachine();
+  persist();
+  cmmsSaveExplicit(machine);
+  saveProgram.textContent = "✓ Programa sincronizado";
 });
 function cmmsSetFirestoreStatus(status, error) {
   cmmsFirestoreStatus = status;
@@ -4331,12 +4387,16 @@ function cmmsEnsureFirestoreBadges() {
   }
   cmmsSetFirestoreStatus(cmmsFirestoreStatus, cmmsFirestoreLastError);
 }
+function cmmsPendingWriteKey(machine) { return `cmms_cetemin_pending_write_${CMMS_FIRESTORE_DOCS[machine === "cat" ? "cat" : "jumbo"]}`; }
+function cmmsSaveExplicit(machine) { if (cmmsFirestoreApplying) return; const key = machine ? cmmsMachineKey(machine) : cmmsActiveMachine(); cmmsQueueFirestoreSave(key); }
 function cmmsQueueFirestoreSave(machine) {
   if (cmmsFirestoreApplying) return;
   const key = machine === "cat" ? "cat" : "jumbo";
   const payload = cmmsBuildFirestorePayload(key);
   const cachePayload = { ...payload, updatedAt: null, clientUpdatedAt: Date.now() };
   safeStorageSet(`cmms_cetemin_cache_${CMMS_FIRESTORE_DOCS[key]}`, JSON.stringify(cachePayload));
+  // La marca se crea únicamente por una acción explícita del usuario.
+  safeStorageSet(cmmsPendingWriteKey(key), "1");
   if (!navigator.onLine || !db) { cmmsSetFirestoreStatus("offline"); return; }
   if (cmmsFirestoreSaveTimers[key]) clearTimeout(cmmsFirestoreSaveTimers[key]);
   cmmsSetFirestoreStatus("syncing");
@@ -4345,6 +4405,7 @@ function cmmsQueueFirestoreSave(machine) {
     try {
       const ref = db.collection(CMMS_FIRESTORE_COLLECTION).doc(CMMS_FIRESTORE_DOCS[key]);
       await ref.set(cmmsFirestoreDocument(key, payload), { merge: true });
+      safeStorageRemove(cmmsPendingWriteKey(key));
       cmmsSetFirestoreStatus("live");
     } catch (error) {
       console.error(`Error al guardar ${key} en Cloud Firestore:`, error);
@@ -4352,15 +4413,15 @@ function cmmsQueueFirestoreSave(machine) {
     }
   }, 450);
 }
-function queueRemoteSave() { cmmsQueueFirestoreSave(cmmsActiveMachine()); }
-async function sendRemoteData() { cmmsQueueFirestoreSave(cmmsActiveMachine()); }
+function queueRemoteSave() { /* No sincroniza cambios automáticos; use Guardar explícitamente. */ }
+async function sendRemoteData() { cmmsSaveExplicit(cmmsActiveMachine()); }
 async function loadInitialRemoteData() { return true; }
 function persist() {
   if (typeof ensureWorkOrderData === "function") ensureWorkOrderData();
   if (typeof synchronizeHistoryWithProgram === "function") synchronizeHistoryWithProgram();
   safeStorageSet("mmp5-demo-data", JSON.stringify(data));
   if (typeof saveNavigationState === "function") saveNavigationState();
-  cmmsQueueFirestoreSave(cmmsActiveMachine());
+  // persist() conserva el guardado local; Firestore solo se escribe desde cmmsSaveExplicit().
   window.dispatchEvent(new CustomEvent("mmp5:data-updated"));
 }
 function stopRemoteSync() {
@@ -4368,29 +4429,26 @@ function stopRemoteSync() {
   Object.keys(cmmsFirestoreSaveTimers).forEach(key => { if (cmmsFirestoreSaveTimers[key]) { clearTimeout(cmmsFirestoreSaveTimers[key]); cmmsFirestoreSaveTimers[key] = null; } });
 }
 function startRemoteSync() {
-  ["jumbo", "cat"].forEach(machine => {
-    const docId = CMMS_FIRESTORE_DOCS[machine];
-    const cached = cmmsReadJson(`cmms_cetemin_cache_${docId}`, null);
-    if (cached && cached.machineData && (!data[machine] || Number(cached.clientUpdatedAt) > 0)) {
-      cmmsApplyFirestorePayload(machine, cached);
-    }
+  // La caché local solo sirve como respaldo sin conexión; online prevalece Firestore.
+  if (!navigator.onLine) ["jumbo", "cat"].forEach(machine => {
+    const cached = cmmsReadJson(`cmms_cetemin_cache_${CMMS_FIRESTORE_DOCS[machine]}`, null);
+    if (cached && cached.machineData) cmmsApplyFirestorePayload(machine, cached);
   });
-  cmmsEnsureFirestoreBadges();
   if (!db) { cmmsSetFirestoreStatus("offline", new Error("No se pudo cargar el SDK de Firebase.")); return; }
   Object.keys(CMMS_FIRESTORE_DOCS).forEach(machine => {
     if (cmmsFirestoreUnsubs[machine]) return;
     const ref = db.collection(CMMS_FIRESTORE_COLLECTION).doc(CMMS_FIRESTORE_DOCS[machine]);
     cmmsFirestoreUnsubs[machine] = ref.onSnapshot({ includeMetadataChanges: true }, snapshot => {
-      if (snapshot.metadata?.hasPendingWrites) return;
+      // Solo se ignora el eco pendiente de esta instancia. Todo snapshot confirmado se aplica.
+      if (snapshot.metadata?.hasPendingWrites === true) return;
       if (snapshot.exists) {
-        const remoteDocument = snapshot.data();
-        const remote = cmmsDecodeFirestoreDocument(remoteDocument);
+        const remote = cmmsDecodeFirestoreDocument(snapshot.data());
         if (!remote) { cmmsSetFirestoreStatus("offline", new Error("No se pudo interpretar payload_json de Firestore.")); return; }
-        const cached = cmmsReadJson(`cmms_cetemin_cache_${CMMS_FIRESTORE_DOCS[machine]}`, null);
-        if (cached && Number(cached.clientUpdatedAt) > Number(remote.clientUpdatedAt || 0)) cmmsQueueFirestoreSave(machine);
-        else cmmsApplyFirestorePayload(machine, remote);
-      } else if (navigator.onLine) cmmsQueueFirestoreSave(machine);
+        cmmsApplyFirestorePayload(machine, remote);
+      }
+      // Si el documento aún no existe, no se crea ni se escribe automáticamente.
       cmmsSetFirestoreStatus(!navigator.onLine ? "offline" : (snapshot.metadata?.fromCache ? "syncing" : "live"));
+      cmmsEnsureFirestoreBadges();
     }, error => {
       console.error(`Listener Firestore ${machine}:`, error);
       cmmsSetFirestoreStatus("offline", error);
@@ -4399,35 +4457,21 @@ function startRemoteSync() {
 }
 window.addEventListener("online", () => {
   cmmsSetFirestoreStatus("syncing");
-  Object.keys(CMMS_FIRESTORE_DOCS).forEach(machine => cmmsQueueFirestoreSave(machine));
+  // Solo reintenta operaciones previamente solicitadas explícitamente por el usuario.
+  Object.keys(CMMS_FIRESTORE_DOCS).forEach(machine => {
+    if (safeStorageGet(cmmsPendingWriteKey(machine)) === "1") cmmsQueueFirestoreSave(machine);
+  });
 });
 window.addEventListener("offline", () => cmmsSetFirestoreStatus("offline"));
-window.addEventListener("mmp5:data-updated", () => cmmsQueueFirestoreSave(cmmsActiveMachine()));
-// Captura también los guardados directos de los submódulos que no pasan por persist().
-(function installFirestoreStorageBridge() {
-  if (Storage.prototype.__cmmsFirestoreBridge) return;
-  const originalSetItem = Storage.prototype.setItem;
-  Storage.prototype.setItem = function(key, value) {
-    const result = originalSetItem.call(this, key, value);
-    if (this === window.localStorage && !cmmsFirestoreApplying && typeof cmmsQueueFirestoreSave === "function") {
-      const k = String(key || "");
-      let machine = null;
-      if (/_ds311$|_jumbo$|-jumbo$|historial_nuevo_ds311/.test(k)) machine = "jumbo";
-      else if (/_966h$|_cat$|-cat$|historial_nuevo_966h/.test(k)) machine = "cat";
-      else if (k === "cetemin_checklists_preuso") machine = cmmsActiveMachine();
-      else if (k === "mmp5-demo-data") machine = cmmsActiveMachine();
-      if (machine) cmmsQueueFirestoreSave(machine);
-    }
-    return result;
-  };
-  Object.defineProperty(Storage.prototype, "__cmmsFirestoreBridge", { value: true });
-})();
+// mmp5:data-updated refresca la interfaz; nunca provoca escrituras en la nube.
+// Se elimina deliberadamente el puente global de localStorage: la inicialización y los autosaves locales no escriben Firestore.
 
 if(!isTechnician()&&view!=="general")view="general";
 saveNavigationState();
-render();
-accessLabel();
 startRemoteSync();
+render();
+cmmsEnsureFirestoreBadges();
+accessLabel();
 if(technicianSession&&sessionStorage.getItem("mmp5-sync-password")&&!safeStorageGet("mmp5-cloud-choice-v2")){loadInitialRemoteData().then(()=>{render();startRemoteSync();}).catch(err=>console.warn("No se pudo resolver la sincronización inicial:",err));}
 const footerSecretTrigger=document.getElementById("footerSecretTrigger");
 let footerSecretClicks=0,footerSecretTimer=null;
@@ -4532,7 +4576,7 @@ function chkRenderHistory(records=chkRecords(),machines=chkMachines(),templates=
 }
 function renderChecklist(){chkTemplates();let r=chkRecord()||chkNew();const templates=chkTemplates(),tpl=chkTemplateFor(r),machine=chkMachines().find(m=>m.id===r.machineId)||chkMachines()[0],ev=chkEval(r,tpl),unlocked=String(r.inspector||'').trim().length>=3&&isTechnician(),machines=chkMachines();const options=machines.map(m=>`<option value="${chkEscape(m.id)}" ${m.id===r.machineId?'selected':''}>${chkEscape(m.name)} · ${chkEscape(m.code)}</option>`).join('');const meter=chkHour(machine);const sections=(tpl?.sections||[]).map((sec,si)=>`<section class="chk-section"><div class="chk-section-head"><h3>${chkEscape(sec.name)}</h3><button type="button" class="chk-btn" data-chk-good-block="${si}" ${unlocked?'':'disabled'}>Marcar bloque BUENO</button></div><div class="chk-table-wrap"><table class="chk-table"><thead><tr><th>N°</th><th>CRITERIOS</th><th>BUENO</th><th>REGULAR</th><th>MALO</th><th>OBSERVACIONES</th></tr></thead><tbody>${sec.items.map((it,ii)=>{const k=`${si}-${ii}`,a=r.answers[k]||'';return `<tr><td>${ii+1}</td><td>${chkEscape(it.text)}${it.nn?'<span class="chk-nn">NN</span>':''}</td>${['BUENO','REGULAR','MALO'].map(st=>`<td><button type="button" class="chk-choice ${st.toLowerCase()} ${a===st?'active':''}" data-chk-answer="${k}" data-chk-state="${st}" ${unlocked?'':'disabled'}>${a===st?'X':'○'}</button></td>`).join('')}<td><textarea data-chk-observation="${k}" ${unlocked?'':'disabled'}>${chkEscape(r.observations[k]||'')}</textarea></td></tr>`}).join('')}</tbody></table></div></section>`).join('');const records=chkRecords().slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));return `<section class="chk-shell"><header class="chk-head"><button class="docs-back" id="back-docs-menu">← Volver a Documentación</button><div><h2>4. Check List · Pre-Uso</h2><span class="cart-badge">CETEMIN · INSPECCIÓN DE GUARDIA</span></div><div class="chk-actions"><button type="button" class="chk-btn" data-chk-new>+ Nuevo Check List (Inspección)</button><button type="button" class="chk-btn" data-chk-template-toggle>+ Crear / Editar Plantilla de Equipo</button><button type="button" class="chk-btn gold" data-chk-save>Guardar Check List</button></div></header><p class="chk-subtitle">Inspección preoperacional · Registro trazable por equipo · Persistencia local</p>${chkRenderTemplateEditor()}<div class="chk-meta"><label>N° Registro<input value="${chkEscape(r.number)}" disabled></label><label>Equipo<select data-chk-field="machineId">${options}</select></label><label>Admisión<input data-chk-field="admission" value="${chkEscape(r.admission)}"></label><label>Sección<input data-chk-field="section" value="${chkEscape(r.section)}"></label><label>Lugar<input data-chk-field="place" value="${chkEscape(r.place)}"></label><label>Fecha<input type="date" data-chk-field="date" value="${chkEscape(r.date)}"></label><label>Grupo<input data-chk-field="group" value="${chkEscape(r.group)}"></label><label>Horómetro Inicial (h)<input type="number" min="0" step="0.1" data-chk-field="meter" value="${chkEscape(r.meter||meter)}" placeholder="Actual inventario: ${chkEscape(meter||'—')}"></label></div><div class="chk-meta"><label>Instructor<input data-chk-field="instructor" value="${chkEscape(r.instructor)}"></label><label>SSOMA<input data-chk-field="ssoma" value="${chkEscape(r.ssoma)}"></label><label>Alumno (Inspector)<input data-chk-field="inspector" value="${chkEscape(r.inspector)}" placeholder="Ingrese nombre para desbloquear"></label></div><div class="chk-lock ${unlocked?'open':''}">${unlocked?'🔓 INSPECCIÓN HABILITADA · Inspector identificado':'🔒 BLOQUEADO: ingrese el nombre del Alumno (Inspector) para habilitar los criterios.'}</div><div class="chk-note">NOTA: Los puntos No Negociables (NN), deben estar en buen estado, caso contrario no se debe operar el equipo.</div><div class="chk-alert ${ev.kind}">${chkEscape(ev.message)} ${ev.kind==='bad'?'<button type="button" class="chk-btn danger" data-chk-create-ot>Generar Orden de Trabajo (OT) Correctiva</button>':''}</div>${sections}<div class="chk-signatures"><label>Instructor · Firma<input value="${chkEscape(r.instructor)}" disabled placeholder="Nombre del instructor"></label><label>SSOMA · Firma<input value="${chkEscape(r.ssoma)}" disabled placeholder="Nombre de SSOMA"></label><label>Alumno · Firma<input value="${chkEscape(r.inspector)}" disabled placeholder="Nombre del inspector"></label></div><div class="chk-note">Equipo: ${chkEscape(machine?.name)} · Código: ${chkEscape(machine?.code)} · Horómetro de inventario: ${chkEscape(meter||'Sin lectura')}</div><section class="chk-history"><h3>Historial de Check Lists Realizados</h3><div class="chk-history-tools"><input class="chk-filter" id="chk-filter-text" placeholder="Buscar por número, equipo o inspector"><select class="chk-filter" id="chk-filter-machine"><option value="">Todos los equipos</option>${machines.map(m=>`<option value="${chkEscape(m.id)}">${chkEscape(m.name)}</option>`).join('')}</select><select class="chk-filter" id="chk-filter-status"><option value="">Todos los estados</option><option>APTO</option><option>OBSERVADO</option><option>NO APTO</option></select></div><div class="chk-table-wrap"><table class="chk-table"><thead><tr><th>Registro</th><th>Equipo</th><th>Fecha</th><th>Inspector</th><th>Horómetro</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>${chkRenderHistory(records,machines,templates)}</tbody></table></div></section></section>`}
 function chkSave(){const r=chkRecord();if(!r||!isTechnician())return;const m=chkMachines().find(x=>x.id===r.machineId),current=Number(chkHour(m)),meter=Number(r.meter!==''&&r.meter!==null?r.meter:current);if(!r.inspector||r.inspector.trim().length<3){alert('Ingrese el nombre del Alumno (Inspector).');return}if(!r.date||!r.machineId||!Number.isFinite(meter)||meter<0){alert('Complete Equipo, Fecha y Horómetro Inicial válido.');return}if(meter<current){if(!confirm(`El horómetro ingresado (${meter}) es menor al inventario (${current}). ¿Desea guardar sin actualizar el inventario?`))return;}else if(meter>current&&m){if(m.key&&data[m.key]){data[m.key].hours=meter;data[m.key].hasReading=true;data[m.key].currentDate=r.date;calculatePM(data[m.key],false);}const item=chkInventory().find(x=>x.code===m.code);if(item){const field=m.key==='jumbo'?'electric':m.key==='cat'?'diesel':'diesel';const old=Number(item[field]);if(Number.isFinite(old)&&meter>old)item[field]=String(meter);}}const t=chkTemplateFor(r),e=chkEval(r,t);r.status=e.status;r.updatedAt=Date.now();chkWrite(CHK_RECORDS_KEY,chkRecords().map(x=>x.id===r.id?r:x));persist();render();alert('Check List guardado. '+e.status)}
-function chkMakeOT(){const r=chkRecord(),m=chkMachines().find(x=>x.id===r?.machineId);if(!r||!m||!isTechnician())return;const t=chkTemplateFor(r),items=chkAllItems(t),findings=items.filter(i=>['REGULAR','MALO'].includes(r.answers[i.key])).map(i=>`${i.nn?'[NN] ':''}${i.section}: ${i.text} — ${r.answers[i.key]}${r.observations[i.key]?' · '+r.observations[i.key]:''}`);if(!findings.length){alert('No hay hallazgos que transferir.');return}let key=m.key;if(!key){alert('El módulo 2. Orden de Trabajo (OT) actualmente está configurado para Jumbo DS311 y CAT 966H. No se creará una OT bajo otro equipo para evitar vincular hallazgos a una máquina incorrecta.');return}const invState=confirm('¿Desea marcar el equipo como “Inoperativo / Mantenimiento” en el Inventario Maestro?');ensureWorkOrderData();const list=data.workOrders[key],num=String(Math.max(0,...list.map(o=>Number(o.number)||0))+1).padStart(3,'0'),o=otBase(key,num);o.type='Correctivo / Falla';o.component=`CHECK LIST PRE-USO · ${m.name}`;o.cause=`Hallazgos de ${r.number} · Inspector: ${r.inspector}`;o.failure=findings;o.meter=r.meter;o.status='EN PROCESO';o.date=r.date;o.work=[];o.pending=findings.slice();o.checklistId=r.id;list.unshift(o);activeWorkOrderId=o.id;if(invState){const item=chkInventory().find(x=>x.code===m.code);if(item){item.state='1';item.observations=`INOPERATIVO / MANTENIMIENTO · ${findings.join(' | ')}`;}if(m.key&&data[m.key])data[m.key].status='INOPERATIVO / MANTENIMIENTO';}persist();view='work-order';selectedMachine=key;render();alert('OT correctiva creada con los hallazgos del Check List.');}
+function chkMakeOT(){const r=chkRecord(),m=chkMachines().find(x=>x.id===r?.machineId);if(!r||!m||!isTechnician())return;const t=chkTemplateFor(r),items=chkAllItems(t),findings=items.filter(i=>['REGULAR','MALO'].includes(r.answers[i.key])).map(i=>`${i.nn?'[NN] ':''}${i.section}: ${i.text} — ${r.answers[i.key]}${r.observations[i.key]?' · '+r.observations[i.key]:''}`);if(!findings.length){alert('No hay hallazgos que transferir.');return}let key=m.key;if(!key){alert('El módulo 2. Orden de Trabajo (OT) actualmente está configurado para Jumbo DS311 y CAT 966H. No se creará una OT bajo otro equipo para evitar vincular hallazgos a una máquina incorrecta.');return}const invState=confirm('¿Desea marcar el equipo como “Inoperativo / Mantenimiento” en el Inventario Maestro?');ensureWorkOrderData();const list=data.workOrders[key],num=String(Math.max(0,...list.map(o=>Number(o.number)||0))+1).padStart(3,'0'),o=otBase(key,num);o.type='Correctivo / Falla';o.component=`CHECK LIST PRE-USO · ${m.name}`;o.cause=`Hallazgos de ${r.number} · Inspector: ${r.inspector}`;o.failure=findings;o.meter=r.meter;o.status='EN PROCESO';o.date=r.date;o.work=[];o.pending=findings.slice();o.checklistId=r.id;list.unshift(o);activeWorkOrderId=o.id;if(invState){const item=chkInventory().find(x=>x.code===m.code);if(item){item.state='1';item.observations=`INOPERATIVO / MANTENIMIENTO · ${findings.join(' | ')}`;}if(m.key&&data[m.key])data[m.key].status='INOPERATIVO / MANTENIMIENTO';}persist();cmmsSaveExplicit(key);view='work-order';selectedMachine=key;render();alert('OT correctiva creada con los hallazgos del Check List.');}
 let editingChecklistId=null;
 function chkFindRecord(id){const history=chkRecords();return history.find(r=>String(r.id)===String(id)||String(r.registro)===String(id))||null;}
 function chkTemplateForRecord(reg){
@@ -4737,6 +4781,7 @@ function chkSave(){
   chkCurrentId = record.id;
   editingChecklistId = null;
   persist();
+  cmmsSaveExplicit(machine?.key || cmmsActiveMachine());
   render();
   alert('Check List guardado. ' + evaluation.status);
 }
@@ -5245,7 +5290,7 @@ function historialKey(){return selectedMachine==="cat"?"cat":"jumbo";}
 function historialBase(){return HISTORIAL_BASE_EQUIPOS[historialKey()==="cat"?"cat966h":"ds311"];}
 function historialStorageKey(){return historialKey()==="cat"?"cmms_cetemin_historial_nuevo_966h":"cmms_cetemin_historial_nuevo_ds311";}
 function historialNuevos(){try{const rows=JSON.parse(safeStorageGet(historialStorageKey())||"[]");return Array.isArray(rows)?rows.filter(x=>x&&!x.locked).map(x=>({...x,locked:false})):[]}catch(e){return[]}}
-function historialGuardarNuevos(rows){safeStorageSet(historialStorageKey(),JSON.stringify(rows.filter(x=>!x.locked).map(x=>({...x,createdAt:Number(x.createdAt)||Date.now()}))));window.dispatchEvent(new CustomEvent("mmp5:data-updated"));}
+function historialGuardarNuevos(rows){safeStorageSet(historialStorageKey(),JSON.stringify(rows.filter(x=>!x.locked).map(x=>({...x,createdAt:Number(x.createdAt)||Date.now()}))));cmmsSaveExplicit(historialKey());window.dispatchEvent(new CustomEvent("mmp5:data-updated"));}
 function historialRegistros(){return [...historialBase().registros.map(x=>({...x,locked:true})),...historialNuevos()].map((x,i)=>({...x,numero:String(i+1).padStart(2,"0")}));}
 function historialAuth(){return sessionStorage.getItem("cetemin_hist_auth")==="true";}
 function historialSolicitarAuth(action){if(historialAuth()){action?.();return;}historialPendingAction=action||null;document.getElementById("hist-auth-modal")?.remove();const modal=document.createElement("div");modal.id="hist-auth-modal";modal.className="hist-modal-backdrop";modal.innerHTML=`<section class="hist-modal" role="dialog" aria-modal="true" aria-labelledby="hist-auth-title"><header><h3 id="hist-auth-title">🔐 Autorización CETEMIN</h3><button type="button" data-hist-close-auth aria-label="Cerrar">×</button></header><form id="hist-auth-form"><label>Contraseña de autorización<input id="hist-auth-password" type="password" autocomplete="off" placeholder="Ingrese contraseña de autorización" required></label><p id="hist-auth-error" class="hist-auth-error" hidden>Contraseña incorrecta. Solo personal autorizado CETEMIN puede modificar el historial.</p><footer><button type="button" class="hist-btn secondary" data-hist-close-auth>Cancelar</button><button type="submit" class="hist-btn primary">Autorizar</button></footer></form></section>`;document.body.appendChild(modal);setTimeout(()=>modal.querySelector("input")?.focus(),0);}
