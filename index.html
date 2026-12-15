@@ -4207,7 +4207,9 @@ function cmmsBuildFirestorePayload(machine) {
   const cartillas = Array.isArray(data?.cartillas?.[key]) ? data.cartillas[key] : [];
   const techSheet = data?.techSheets?.[key] || null;
   const audit = Array.isArray(data?.techSheetAudit) ? data.techSheetAudit.filter(x => cmmsMachineKey(x?.machine || x?.equipment || x?.equipmentCode) === key) : [];
-  return {
+  // El estado completo viaja como STRING JSON: Firestore no recibe arreglos
+  // anidados ni propiedades undefined dentro de los campos del documento.
+  const datosEquipo = {
     schemaVersion: 1,
     equipment: CMMS_FIRESTORE_META[key],
     machineData: source,
@@ -4218,9 +4220,26 @@ function cmmsBuildFirestorePayload(machine) {
     techSheetAudit: audit,
     checklistRecords: cmmsChecklistForMachine(key),
     modules,
-    updatedAt: typeof firebase !== "undefined" ? firebase.firestore.FieldValue.serverTimestamp() : null,
     clientUpdatedAt: Date.now()
   };
+  return datosEquipo;
+}
+function cmmsFirestoreDocument(machine, datosEquipo) {
+  const key = machine === "cat" ? "cat" : "jumbo";
+  return {
+    payload_json: JSON.stringify(datosEquipo),
+    updatedAt: new Date().toISOString(),
+    equipoId: CMMS_FIRESTORE_DOCS[key]
+  };
+}
+function cmmsDecodeFirestoreDocument(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  if (typeof raw.payload_json === "string") {
+    try { return JSON.parse(raw.payload_json); }
+    catch (error) { console.error("payload_json inválido en Firestore:", error); return null; }
+  }
+  // Compatibilidad con documentos creados por la versión anterior (campos directos).
+  return raw;
 }
 function cmmsMergeChecklistRecords(machine, incoming) {
   const current = cmmsReadJson("cetemin_checklists_preuso", []);
@@ -4325,7 +4344,7 @@ function cmmsQueueFirestoreSave(machine) {
     cmmsFirestoreSaveTimers[key] = null;
     try {
       const ref = db.collection(CMMS_FIRESTORE_COLLECTION).doc(CMMS_FIRESTORE_DOCS[key]);
-      await ref.set(payload, { merge: true });
+      await ref.set(cmmsFirestoreDocument(key, payload), { merge: true });
       cmmsSetFirestoreStatus("live");
     } catch (error) {
       console.error(`Error al guardar ${key} en Cloud Firestore:`, error);
@@ -4364,7 +4383,9 @@ function startRemoteSync() {
     cmmsFirestoreUnsubs[machine] = ref.onSnapshot({ includeMetadataChanges: true }, snapshot => {
       if (snapshot.metadata?.hasPendingWrites) return;
       if (snapshot.exists) {
-        const remote = snapshot.data();
+        const remoteDocument = snapshot.data();
+        const remote = cmmsDecodeFirestoreDocument(remoteDocument);
+        if (!remote) { cmmsSetFirestoreStatus("offline", new Error("No se pudo interpretar payload_json de Firestore.")); return; }
         const cached = cmmsReadJson(`cmms_cetemin_cache_${CMMS_FIRESTORE_DOCS[machine]}`, null);
         if (cached && Number(cached.clientUpdatedAt) > Number(remote.clientUpdatedAt || 0)) cmmsQueueFirestoreSave(machine);
         else cmmsApplyFirestorePayload(machine, remote);
@@ -4439,8 +4460,9 @@ document.getElementById('footerResetBtn')?.addEventListener('click',async()=>{
    try{
      const writes=['jumbo','cat'].map(machine=>{
        const equipment=CMMS_FIRESTORE_META[machine];
+       const datosEquipo={schemaVersion:1,equipment,machineData:cleanData[machine],workOrders:[],workOrderHistory:[],cartillas:[],techSheet:null,techSheetAudit:[],checklistRecords:[],modules:{},clientUpdatedAt:Date.now()};
        return db.collection(CMMS_FIRESTORE_COLLECTION).doc(CMMS_FIRESTORE_DOCS[machine]).set({
-         schemaVersion:1,equipment,machineData:cleanData[machine],workOrders:[],workOrderHistory:[],cartillas:[],techSheet:null,techSheetAudit:[],checklistRecords:[],modules:{},clientUpdatedAt:Date.now()
+         payload_json:JSON.stringify(datosEquipo),updatedAt:new Date().toISOString(),equipoId:CMMS_FIRESTORE_DOCS[machine]
        },{merge:true});
      });
      await Promise.all(writes); cloudReset=true;
