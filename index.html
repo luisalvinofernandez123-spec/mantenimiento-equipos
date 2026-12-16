@@ -4449,17 +4449,24 @@ const CMMS_FIRESTORE_DOCS = Object.freeze({ jumbo: "ist_c_001", cat: "ist_c_008"
 let inventoryFirestoreUnsub=null;
 let inventoryFirestoreLastUpdatedAt="";
 async function guardarInventarioEnNube(button){
-  if(!db){alert("Firebase Firestore no está disponible.");return;}
+  if(!db){const error=new Error("Firebase Firestore no está disponible.");cmmsSetFirestoreStatus("error",error);alert(error.message);return;}
   if(button){button.disabled=true;button.classList.remove("saved","error");button.classList.add("saving");button.textContent="⏳ Guardando Inventario...";}
+  cmmsSetFirestoreStatus("syncing");
   try{
     const datosInventario=await prepararInventarioParaNube();
+    const prepared=await cmmsPrepareFirestorePayload(datosInventario);
     const updatedAt=new Date().toISOString();
-    await db.collection("cmms_cetemin_flota").doc("inventario_maestro").set({payload_json:JSON.stringify(datosInventario),updatedAt},{merge:true});
-    data.inventory=datosInventario;inventoryFirestoreLastUpdatedAt=updatedAt;persist();
+    await cmmsWriteFirestore(
+      db.collection("cmms_cetemin_flota").doc("inventario_maestro"),
+      {payload_json:prepared.payload_json,updatedAt},
+      "Inventario Maestro",
+      {merge:true}
+    );
+    data.inventory=prepared.optimized;inventoryFirestoreLastUpdatedAt=updatedAt;persist();
     if(button){button.classList.remove("saving");button.classList.add("saved");button.textContent="✅ ¡Guardado en todos los dispositivos!";setTimeout(()=>{if(!button.isConnected)return;button.disabled=false;button.classList.remove("saved");button.textContent="💾 Guardar Inventario";},3500);}
     updateTechnicianPanel();
   }catch(error){
-    console.error("Error guardando Inventario Maestro en Firestore:",error);
+    console.error("Error guardando Inventario Maestro en Firestore:",error);cmmsSetFirestoreStatus("error",error);
     if(button){button.disabled=false;button.classList.remove("saving");button.classList.add("error");button.textContent="❌ Error al guardar";setTimeout(()=>{if(!button.isConnected)return;button.classList.remove("error");button.textContent="💾 Guardar Inventario";},3500);}
     alert("No se pudo guardar el Inventario en la nube: "+(error.message||error));
   }
@@ -4467,21 +4474,23 @@ async function guardarInventarioEnNube(button){
 function iniciarEscuchaInventarioFirestore(){
   if(!db||inventoryFirestoreUnsub)return;
   inventoryFirestoreUnsub=db.collection("cmms_cetemin_flota").doc("inventario_maestro").onSnapshot(snapshot=>{
-    if(!snapshot.exists||snapshot.metadata?.hasPendingWrites)return;
+    // La primera respuesta confirma que el listener está activo, incluso sin documento.
+    cmmsSetFirestoreStatus(navigator.onLine?"live":"offline");
+    cmmsEnsureFirestoreBadges();
+    if(snapshot.metadata?.hasPendingWrites)return;
+    if(!snapshot.exists)return;
     const remote=snapshot.data();if(!remote||typeof remote.payload_json!=="string")return;
+    if(remote.payload_json.length>=900000){const error=new Error("El payload_json recibido del Inventario supera 900,000 caracteres.");console.error(error);cmmsSetFirestoreStatus("error",error);return;}
     if(remote.updatedAt&&remote.updatedAt===inventoryFirestoreLastUpdatedAt)return;
-    let incoming;try{incoming=JSON.parse(remote.payload_json);}catch(error){console.error("payload_json del Inventario Maestro inválido:",error);return;}
+    let incoming;try{incoming=JSON.parse(remote.payload_json);}catch(error){console.error("payload_json del Inventario Maestro inválido:",error);cmmsSetFirestoreStatus("error",error);return;}
     if(!incoming||!Array.isArray(incoming.items))return;
     data.inventory=incoming;ensureInventoryData();inventoryFirestoreLastUpdatedAt=remote.updatedAt||"";persist();
     if(view==="inventory"){
       const focused=document.activeElement;
       if(focused&&focused.closest("#inventory-root")&&focused.matches("input,textarea,select"))return;
       render();
-    }else{
-      updateTechnicianPanel();
-      if(typeof actualizarVistaGeneralEnVivo==="function")actualizarVistaGeneralEnVivo();
-    }
-  },error=>console.error("Error en escucha del Inventario Maestro:",error));
+    }else{updateTechnicianPanel();if(typeof actualizarVistaGeneralEnVivo==="function")actualizarVistaGeneralEnVivo();}
+  },error=>{console.error("Error en escucha del Inventario Maestro:",error);cmmsSetFirestoreStatus("error",error);});
 }
 
 const CMMS_FIRESTORE_META = Object.freeze({
@@ -4495,6 +4504,51 @@ let cmmsFirestorePendingRender = false;
 let cmmsFirestoreWriteCount = 0;
 let cmmsFirestoreStatus = navigator.onLine ? "syncing" : "offline";
 let cmmsFirestoreLastError = null;
+
+// Optimiza imágenes antiguas y valida el tamaño antes de cualquier escritura.
+async function cmmsPrepareFirestorePayload(source) {
+  async function walk(value) {
+    if (typeof value === "string") {
+      if (/^data:image\//i.test(value)) return await compressInventoryDataUrl(value, 30000);
+      return value;
+    }
+    if (Array.isArray(value)) {
+      const out = [];
+      for (const item of value) out.push(await walk(item));
+      return out;
+    }
+    if (value && typeof value === "object") {
+      const out = {};
+      for (const [key, item] of Object.entries(value)) out[key] = await walk(item);
+      return out;
+    }
+    return value;
+  }
+  const optimized = await walk(source);
+  const payload_json = JSON.stringify(optimized);
+  if (typeof payload_json !== "string" || payload_json.length >= 900000) {
+    throw new Error(`payload_json supera el límite preventivo de 900,000 caracteres (${payload_json?.length || 0}).`);
+  }
+  return { optimized, payload_json };
+}
+
+// Todas las escrituras pasan por este control: éxito, error y timeout de 4 s.
+function cmmsWriteFirestore(ref, document, label, options = { merge: true }) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (ok, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (ok) { cmmsSetFirestoreStatus("live"); resolve(value); }
+      else { console.error(`Error de sincronización ${label}:`, value); cmmsSetFirestoreStatus("error", value); reject(value); }
+    };
+    const timer = setTimeout(() => finish(false, new Error(`Tiempo de espera agotado al sincronizar ${label} (4 segundos).`)), 4000);
+    try {
+      Promise.resolve(ref.set(document, options)).then(value => finish(true, value)).catch(error => finish(false, error));
+    } catch (error) { finish(false, error); }
+  });
+}
 
 function cmmsMachineKey(value) {
   const v = String(value || "").toLowerCase();
@@ -4717,7 +4771,7 @@ function cmmsSetFirestoreStatus(status, error) {
     live: "● FIRESTORE EN VIVO · SINCRONIZADO",
     syncing: "● SINCRONIZANDO CON NUBE...",
     offline: "● MODO OFFLINE · COLA LOCAL",
-    error: "● MODO OFFLINE · COLA LOCAL"
+    error: "● ERROR DE SINCRONIZACIÓN"
   };
   const classByStatus = { live: "live", syncing: "syncing", offline: "offline", error: "offline" };
   document.querySelectorAll("[data-firestore-status]").forEach(node => {
@@ -4757,9 +4811,10 @@ function cmmsQueueFirestoreSave(machine) {
     cmmsFirestoreSaveTimers[key] = null;
     try {
       const ref = db.collection(CMMS_FIRESTORE_COLLECTION).doc(CMMS_FIRESTORE_DOCS[key]);
-      await ref.set(cmmsFirestoreDocument(key, payload), { merge: true });
+      const prepared = await cmmsPrepareFirestorePayload(payload);
+      const document = { payload_json: prepared.payload_json, updatedAt: new Date().toISOString(), equipoId: CMMS_FIRESTORE_DOCS[key] };
+      await cmmsWriteFirestore(ref, document, key === "cat" ? "CAT 966H" : "Jumbo DS311", { merge: true });
       safeStorageRemove(cmmsPendingWriteKey(key));
-      cmmsSetFirestoreStatus("live");
     } catch (error) {
       console.error(`Error al guardar ${key} en Cloud Firestore:`, error);
       cmmsSetFirestoreStatus("offline", error);
@@ -4792,6 +4847,9 @@ function startRemoteSync() {
     if (cmmsFirestoreUnsubs[machine]) return;
     const ref = db.collection(CMMS_FIRESTORE_COLLECTION).doc(CMMS_FIRESTORE_DOCS[machine]);
     cmmsFirestoreUnsubs[machine] = ref.onSnapshot({ includeMetadataChanges: true }, snapshot => {
+      // La primera respuesta del listener confirma conexión aunque el documento no exista.
+      cmmsSetFirestoreStatus(navigator.onLine ? "live" : "offline");
+      cmmsEnsureFirestoreBadges();
       // Solo se ignora el eco pendiente de esta instancia. Todo snapshot confirmado se aplica.
       if (snapshot.metadata?.hasPendingWrites === true) return;
       if (snapshot.exists) {
@@ -4800,7 +4858,7 @@ function startRemoteSync() {
         cmmsApplyFirestorePayload(machine, remote);
       }
       // Si el documento aún no existe, no se crea ni se escribe automáticamente.
-      cmmsSetFirestoreStatus(!navigator.onLine ? "offline" : (snapshot.metadata?.fromCache ? "syncing" : "live"));
+      cmmsSetFirestoreStatus(!navigator.onLine ? "offline" : "live");
       cmmsEnsureFirestoreBadges();
     }, error => {
       console.error(`Listener Firestore ${machine}:`, error);
@@ -4860,12 +4918,15 @@ document.getElementById('footerResetBtn')?.addEventListener('click',async()=>{
      const writes=['jumbo','cat'].map(machine=>{
        const equipment=CMMS_FIRESTORE_META[machine];
        const datosEquipo={schemaVersion:1,equipment,machineData:cleanData[machine],workOrders:[],workOrderHistory:[],cartillas:[],techSheet:null,techSheetAudit:[],checklistRecords:[],modules:{},clientUpdatedAt:Date.now()};
-       return db.collection(CMMS_FIRESTORE_COLLECTION).doc(CMMS_FIRESTORE_DOCS[machine]).set({
-         payload_json:JSON.stringify(datosEquipo),updatedAt:new Date().toISOString(),equipoId:CMMS_FIRESTORE_DOCS[machine]
-       },{merge:true});
+       return cmmsPrepareFirestorePayload(datosEquipo).then(prepared=>cmmsWriteFirestore(
+         db.collection(CMMS_FIRESTORE_COLLECTION).doc(CMMS_FIRESTORE_DOCS[machine]),
+         {payload_json:prepared.payload_json,updatedAt:new Date().toISOString(),equipoId:CMMS_FIRESTORE_DOCS[machine]},
+         machine==="cat"?"CAT 966H - Reinicio":"Jumbo DS311 - Reinicio",
+         {merge:true}
+       ));
      });
      await Promise.all(writes); cloudReset=true;
-   }catch(error){ cloudError=error.message||'No se pudo conectar con Firestore.'; console.warn('No se pudo confirmar el reinicio en Firestore:',error); }
+   }catch(error){ cloudError=error.message||'No se pudo conectar con Firestore.'; cmmsSetFirestoreStatus('error',error); console.warn('No se pudo confirmar el reinicio en Firestore:',error); }
  }else{ cloudError='La página se está ejecutando desde file://; el reinicio en la nube se intentará al abrir la versión publicada.'; }
 
  // Completar siempre el reinicio local, aunque la nube no esté disponible.
