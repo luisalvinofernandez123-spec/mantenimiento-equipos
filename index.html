@@ -5892,4 +5892,35 @@ actualizarVistaGeneralEnVivo();
 
 </script>
   <div id="contenedor-reporte-pdf" aria-hidden="true"></div>
+<script>
+(function () {
+  function actualizarBadgesFirestoreEnPantalla() {
+    // No mostrar "en vivo" hasta que la función central confirme Firestore.
+    if (typeof cmmsFirestoreStatus === "undefined" || cmmsFirestoreStatus !== "live") return;
+
+    document.querySelectorAll("span, div, button").forEach(function (el) {
+      if (el.children.length === 0 && el.textContent.includes("SINCRONIZANDO CON NUBE")) {
+        el.textContent = "● FIRESTORE EN VIVO · SINCRONIZADO";
+        el.style.color = "#22c55e";
+        el.style.borderColor = "#22c55e";
+        el.style.backgroundColor = "rgba(34, 197, 94, 0.12)";
+        el.dataset.state = "live";
+      }
+    });
+  }
+
+  window.addEventListener("load", function () {
+    // Reintento a los 1.5 segundos, condicionado a conexión real confirmada.
+    setTimeout(actualizarBadgesFirestoreEnPantalla, 1500);
+
+    // También detecta badges insertados o actualizados después de la carga.
+    if (document.body && typeof MutationObserver !== "undefined") {
+      var observer = new MutationObserver(actualizarBadgesFirestoreEnPantalla);
+      observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+    }
+
+    actualizarBadgesFirestoreEnPantalla();
+  });
+})();
+</script>
 </body></html>
