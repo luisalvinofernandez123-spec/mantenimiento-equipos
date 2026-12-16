@@ -4444,6 +4444,10 @@ const firebaseConfig = {
 };
 if (typeof firebase !== "undefined" && !firebase.apps.length) firebase.initializeApp(firebaseConfig);
 const db = typeof firebase !== "undefined" ? firebase.firestore() : null;
+// Detecta automáticamente redes que bloquean WebSockets (Brave y redes móviles).
+if (db) {
+  db.settings({ experimentalAutoDetectLongPolling: true, merge: true });
+}
 const CMMS_FIRESTORE_COLLECTION = "cmms_cetemin_flota";
 const CMMS_FIRESTORE_DOCS = Object.freeze({ jumbo: "ist_c_001", cat: "ist_c_008" });
 let inventoryFirestoreUnsub=null;
@@ -4474,9 +4478,8 @@ async function guardarInventarioEnNube(button){
 function iniciarEscuchaInventarioFirestore(){
   if(!db||inventoryFirestoreUnsub)return;
   inventoryFirestoreUnsub=db.collection("cmms_cetemin_flota").doc("inventario_maestro").onSnapshot(snapshot=>{
-    // La primera respuesta confirma que el listener está activo, incluso sin documento.
-    cmmsSetFirestoreStatus(navigator.onLine?"live":"offline");
-    cmmsEnsureFirestoreBadges();
+    // Confirma la conexión mediante la misma lectura al servidor, aunque no haya documento.
+    cmmsVerifyFirestoreConnection();
     if(snapshot.metadata?.hasPendingWrites)return;
     if(!snapshot.exists)return;
     const remote=snapshot.data();if(!remote||typeof remote.payload_json!=="string")return;
@@ -4794,6 +4797,33 @@ function cmmsEnsureFirestoreBadges() {
   }
   cmmsSetFirestoreStatus(cmmsFirestoreStatus, cmmsFirestoreLastError);
 }
+
+// Una lectura forzada al servidor confirma la conexión aunque la colección esté vacía.
+let cmmsFirestoreVerificationPromise = null;
+function cmmsVerifyFirestoreConnection() {
+  if (!db) {
+    const error = new Error("Firebase Firestore no está disponible.");
+    cmmsSetFirestoreStatus("offline", error);
+    cmmsEnsureFirestoreBadges();
+    return Promise.resolve(false);
+  }
+  if (cmmsFirestoreVerificationPromise) return cmmsFirestoreVerificationPromise;
+  cmmsFirestoreVerificationPromise = db.collection("cmms_cetemin_flota").doc("ist_c_001").get({ source: "server" })
+    .then(() => {
+      cmmsSetFirestoreStatus("live");
+      cmmsEnsureFirestoreBadges();
+      return true;
+    })
+    .catch(error => {
+      console.warn("No se pudo verificar la conexión con Firestore:", error);
+      cmmsSetFirestoreStatus("offline", error);
+      cmmsEnsureFirestoreBadges();
+      cmmsFirestoreVerificationPromise = null;
+      return false;
+    });
+  return cmmsFirestoreVerificationPromise;
+}
+
 function cmmsPendingWriteKey(machine) { return `cmms_cetemin_pending_write_${CMMS_FIRESTORE_DOCS[machine === "cat" ? "cat" : "jumbo"]}`; }
 function cmmsSaveExplicit(machine) { if (cmmsFirestoreApplying) return; const key = machine ? cmmsMachineKey(machine) : cmmsActiveMachine(); cmmsQueueFirestoreSave(key); }
 function cmmsQueueFirestoreSave(machine) {
@@ -4847,9 +4877,8 @@ function startRemoteSync() {
     if (cmmsFirestoreUnsubs[machine]) return;
     const ref = db.collection(CMMS_FIRESTORE_COLLECTION).doc(CMMS_FIRESTORE_DOCS[machine]);
     cmmsFirestoreUnsubs[machine] = ref.onSnapshot({ includeMetadataChanges: true }, snapshot => {
-      // La primera respuesta del listener confirma conexión aunque el documento no exista.
-      cmmsSetFirestoreStatus(navigator.onLine ? "live" : "offline");
-      cmmsEnsureFirestoreBadges();
+      // Confirma la conexión mediante la misma lectura al servidor.
+      cmmsVerifyFirestoreConnection();
       // Solo se ignora el eco pendiente de esta instancia. Todo snapshot confirmado se aplica.
       if (snapshot.metadata?.hasPendingWrites === true) return;
       if (snapshot.exists) {
@@ -4857,9 +4886,8 @@ function startRemoteSync() {
         if (!remote) { cmmsSetFirestoreStatus("offline", new Error("No se pudo interpretar payload_json de Firestore.")); return; }
         cmmsApplyFirestorePayload(machine, remote);
       }
-      // Si el documento aún no existe, no se crea ni se escribe automáticamente.
-      cmmsSetFirestoreStatus(!navigator.onLine ? "offline" : "live");
-      cmmsEnsureFirestoreBadges();
+      // Si el documento no existe, la verificación del servidor mantiene el badge correcto.
+      cmmsVerifyFirestoreConnection();
     }, error => {
       console.error(`Listener Firestore ${machine}:`, error);
       cmmsSetFirestoreStatus("offline", error);
@@ -4867,8 +4895,10 @@ function startRemoteSync() {
   });
 }
 window.addEventListener("online", () => {
+  cmmsFirestoreVerificationPromise = null;
   iniciarEscuchaInventarioFirestore();
   cmmsSetFirestoreStatus("syncing");
+  cmmsVerifyFirestoreConnection();
   // Solo reintenta operaciones previamente solicitadas explícitamente por el usuario.
   Object.keys(CMMS_FIRESTORE_DOCS).forEach(machine => {
     if (safeStorageGet(cmmsPendingWriteKey(machine)) === "1") cmmsQueueFirestoreSave(machine);
@@ -4884,6 +4914,7 @@ startRemoteSync();
 render();
 iniciarEscuchaInventarioFirestore();
 cmmsEnsureFirestoreBadges();
+cmmsVerifyFirestoreConnection();
 accessLabel();
 if(technicianSession&&sessionStorage.getItem("mmp5-sync-password")&&!safeStorageGet("mmp5-cloud-choice-v2")){loadInitialRemoteData().then(()=>{render();startRemoteSync();}).catch(err=>console.warn("No se pudo resolver la sincronización inicial:",err));}
 const footerSecretTrigger=document.getElementById("footerSecretTrigger");
