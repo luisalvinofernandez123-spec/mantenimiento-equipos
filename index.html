@@ -677,7 +677,15 @@ body:not(.tech-logged-in) #inventoryTab { display:none !important; }
 .inventory-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:17px}
 .inventory-metric{background:#18181b;border:1px solid #3f3f46;border-radius:10px;padding:13px}.inventory-metric small{display:block;color:#a1a1aa;font-size:9px;font-weight:900;letter-spacing:.6px}.inventory-metric strong{display:block;margin-top:5px;font-size:25px;line-height:1.1}.inventory-metric.total strong{color:#f4f4f5}.inventory-metric.operational strong{color:#4ade80}.inventory-metric.inoperational strong{color:#f87171}
 .inventory-chart{display:flex;align-items:center;justify-content:center;gap:clamp(20px,5vw,54px);flex-wrap:wrap;min-height:190px;padding:20px;margin-top:10px;background:#18181b;border:1px solid #3f3f46;border-radius:10px}.inventory-donut{position:relative;display:grid;place-items:center;width:142px;height:142px;flex:0 0 142px;border-radius:50%;background:conic-gradient(#22c55e var(--operational-angle),#ef4444 0)}.inventory-donut::before{content:"";position:absolute;inset:17px;border-radius:50%;background:#18181b}.inventory-donut-center{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px}.inventory-donut-center strong{font-size:30px;line-height:1;color:#fff}.inventory-donut-center span{font-size:9px;font-weight:900;letter-spacing:1px;color:#a1a1aa}.inventory-legend{display:grid;gap:13px;min-width:220px}.inventory-legend-item{display:grid;grid-template-columns:10px 1fr;align-items:start;gap:9px;color:#e5e7eb;font-size:12px;font-weight:800}.inventory-legend-item i{width:10px;height:10px;margin-top:3px;border-radius:50%}.inventory-legend-item small{display:block;margin-top:3px;color:#a1a1aa;font-size:10px;font-weight:600}
-.inventory-sync-note{margin-top:10px;color:#71717a;font-size:10px;text-align:right}
+ .inventory-sync-note{margin-top:10px;color:#71717a;font-size:10px;text-align:right}
+.inventory-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.inventory-cloud-save{background:linear-gradient(135deg,#eab308,#ca8a04)!important;color:#111827!important;border:1px solid #facc15!important;border-radius:9px!important;padding:11px 17px!important;font-size:12px!important;font-weight:950!important;box-shadow:0 4px 14px #eab30830;cursor:pointer}
+.inventory-cloud-save:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.inventory-cloud-save.saving{background:#854d0e!important;color:#fff!important;border-color:#f59e0b!important}
+.inventory-cloud-save.saved{background:#166534!important;color:#fff!important;border-color:#22c55e!important}
+.inventory-cloud-save.error{background:#991b1b!important;color:#fff!important;border-color:#ef4444!important}
+.inventory-cloud-save:disabled{opacity:.8;cursor:wait}
+@media(max-width:760px){.inventory-heading-actions{width:100%;justify-content:space-between}.inventory-cloud-save{flex:1}}
 @media(max-width:760px){.inventory-shell{padding:12px}.inventory-meta{grid-template-columns:1fr}.inventory-summary{grid-template-columns:1fr}.inventory-heading h2{font-size:19px}.inventory-table{min-width:1700px}}
 
 /* Menú principal de Documentación técnica */
@@ -1041,7 +1049,7 @@ const seed={
     pmOrders:[],completedPMs:[],weekly:[],tasks:[],history:[]
   },
   cat:{
-    name:"Cargador frontal CAT 966H",code:"IST.C-008",serial:"RYF01051",project:"MMP5 2026-1",brand:"Caterpillar",model:"966H",
+    name:"Cargador frontal CAT 966H",code:"IST.C-008",serial:"RYF01031",project:"MMP5 2026-1",brand:"Caterpillar",model:"966H",
     hours:0,hrsPerDay:0,currentDate:"",lastHours:0,lastDate:"",lastPM:"",nextHours:0,nextPM:"",hoursLeft:0,nextDate:"",
     configured:false,hasReading:false,responsible:"",status:"Sin datos",
     pmOrders:[],completedPMs:[],weekly:[],tasks:[],history:[]
@@ -1104,7 +1112,7 @@ const TECH_SHEET_DEFAULTS={
  ["SISTEMA DE COMPRESORA",[["Capacidad Flujo","1 m³/min a 8 bar"],["Consumo de Aire","250 L/min"],["Fabricante","FINLANDIA"],["Sistema Limpieza","AIRE Y AGUA"],["N° Serie Compresora","F830422"],["Año Fabricación","2015"],["Código / Tipo","550992203 / CTN 10"],["Peso Total","200 kg"]]]
  ]},
  cat:{title:"Cargador Frontal CAT 966H",code:"IST.C-008",systems:[
- ["EQUIPO",[["Marca","CATERPILLAR"],["Modelo","966H"],["Año de Fabricación","2006"],["Serie","RYF01051"],["Horómetro Actual","11687.5"],["Zona de Trabajo","CETEMIN"],["Estado Actual","OPERATIVO"],["Función Principal","Carguío y traslado"],["Sistema de Rodaje","Neumáticos"]]],
+ ["EQUIPO",[["Marca","CATERPILLAR"],["Modelo","966H"],["Año de Fabricación","2006"],["Serie","RYF01031"],["Horómetro Actual","11687.5"],["Zona de Trabajo","CETEMIN"],["Estado Actual","OPERATIVO"],["Función Principal","Carguío y traslado"],["Sistema de Rodaje","Neumáticos"]]],
  ["BOMBAS HIDRÁULICAS",[["Bomba de Dirección","BOMBA DE PISTONES"],["Bomba de Freno","BOMBA DE PISTONES"],["Bomba de Implementos","BOMBA DE PISTONES"]]],
  ["MOTOR DIÉSEL",[["Marca","Caterpillar"],["Modelo del Motor","C11 ACERT"],["Serie del Motor","TXE03269"],["Régimen Nominal (rpm)","1800 rpm"],["Cilindrada","11,1 L"],["Potencia Bruta","213 kW (286 hp)"],["Diámetro del Cilindro","130 mm"],["Régimen Máximo (rpm)","2.100 RPM"],["Carrera del Pistón","140 mm"]]],
  ["CABINA Y SEGURIDAD",[["Bocina","OPERATIVO"],["Espejo","OPERATIVO"],["Alarma de Retroceso","OPERATIVO"],["Limpiaparabrisas","OPERATIVO"],["Cinturón de Seguridad","OPERATIVO"],["Luces de Trabajo","OPERATIVO"]]],
@@ -1268,12 +1276,10 @@ function updateTechnicianPanel(){
     if(serial)serial.textContent=e.serial||e.serie||e.serialNumber||"—";
     if(state){
       const cls=pmStatusClass(Number(e.hoursLeft)||0,e);
-      const diesel=String(inventory?.diesel??"").trim();
-      const hasDiesel=diesel!==""&&diesel!=="-"&&Number.isFinite(Number(diesel));
       const inventoryOperational=String(inventory?.state??"0")==="0";
-      state.textContent=!inventoryOperational?"INOPERATIVO":hasDiesel?`HORÓMETRO DIÉSEL · ${fmt(Number(diesel))} h`:!e.hasReading?"SIN REGISTRO":cls==="red"?"VENCIDO":cls==="yellow"?"PRÓXIMO":"EN RANGO";
+      state.textContent=!inventoryOperational?"INOPERATIVO":!e.hasReading?(e.configured?"PENDIENTE DE LECTURA":"SIN REGISTRO"):cls==="red"?"VENCIDO":cls==="yellow"?"PRÓXIMO":"EN RANGO";
       state.className=`technician-state ${!inventoryOperational?"red":cls==="red"?"red":cls==="yellow"?"yellow":cls==="green"?"green":""}`;
-      state.title=hasDiesel?`Horómetro diésel del Inventario Maestro: ${fmt(Number(diesel))} h`:"Lectura diésel pendiente en Inventario Maestro";
+      state.title=e.hasReading?`Horómetro actual del Control de Horómetros: ${fmt(e.hours)} h`:"La lectura actual debe registrarse desde el Control de Horómetros.";
     }
   });
 }
@@ -1290,7 +1296,11 @@ document.querySelectorAll("[data-tech-machine]").forEach(button=>button.addEvent
   selectedMachine=key;view=key;activeModule=module;technicianPanelOpen=false;saveNavigationState();render();
 }));
 function placeholderPhoto(){const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300"><rect width="600" height="300" fill="#000"/><rect x="0" y="296" width="600" height="4" fill="#EAB308"/><g fill="none" stroke="#3F3F46" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M150 190h200v-45l-20-28h-85l-20 28z"/><path d="M350 165l55-70 45 18"/><path d="M450 113l-12 38h40z"/><path d="M105 190h300"/><circle cx="175" cy="205" r="22"/><circle cx="335" cy="205" r="22"/></g><text x="300" y="262" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#A1A1AA">Sin fotografía cargada</text></svg>';return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);}
-function equipmentPhoto(key){return safeStorageGet(`mmp5-photo-${key}`)||defaultEquipmentPhotos[key]||placeholderPhoto();}
+function equipmentPhoto(key){
+  const items=Array.isArray(data?.inventory?.items)?data.inventory.items:[];
+  const item=items.find(x=>x.equipmentKey===key||(key==="jumbo"&&String(x.code||"").trim()==="IST.C-001")||(key==="cat"&&String(x.code||"").trim()==="IST.C-008"));
+  return item?.photo||safeStorageGet(`mmp5-photo-${key}`)||defaultEquipmentPhotos[key]||placeholderPhoto();
+}
 function saveEquipmentPhoto(key,dataUrl){safeStorageSet(`mmp5-photo-${key}`,dataUrl);}
 function optimizeEquipmentPhoto(file){return new Promise((resolve,reject)=>{if(!file||!file.type.startsWith("image/")){reject(new Error("Archivo no válido"));return;}const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const image=new Image();image.onerror=reject;image.onload=()=>{const scale=Math.min(1,900/image.width),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));const ctx=canvas.getContext("2d");if(!ctx){reject(new Error("Canvas no disponible"));return;}ctx.drawImage(image,0,0,canvas.width,canvas.height);try{resolve(canvas.toDataURL("image/jpeg",0.8));}catch(err){reject(err);}};image.src=reader.result;};reader.readAsDataURL(file);});}
 let footerResetRevealed=false;
@@ -1459,8 +1469,26 @@ function pmScopeFor(pm){
   return scopes[pm]||scopes.PM1;
 }
 function calculatePM(e, useManualPM=false){
-  if(!e || !e.hasReading){if(e){e.nextHours=0;e.nextPM="";e.hoursLeft=0;e.nextDate="";e.nextScope="";e.nextCycleBase=0;e.nextCycleIndex=0;}return {idx:0,days:0};}
-  const last=roundHourmeter(e.lastHours), current=roundHourmeter(e.hours), daily=Math.max(0,Math.min(24,Number(e.hrsPerDay)||0));
+  if(!e)return {idx:0,days:0};
+  const last=roundHourmeter(e.lastHours), daily=Math.max(0,Math.min(24,Number(e.hrsPerDay)||0));
+  if(!e.hasReading){
+    if(e.configured&&Number.isFinite(last)&&String(e.lastPM||'').trim()){
+      const target=roundHourmeter(last+250),position=getPMCyclePosition(target);
+      e.lastHours=last;e.hrsPerDay=daily;e.nextHours=target;e.nextPM=position.pm;
+      e.nextCycleIndex=position.index;e.nextCycleBase=position.baseCiclo;e.nextScope=pmScopeFor(e.nextPM);
+      e.hoursLeft=null;
+      const baseDate=parseLocalDate(e.lastDate);
+      if(baseDate&&daily>0){
+        const projected=new Date(baseDate.getFullYear(),baseDate.getMonth(),baseDate.getDate(),12,0,0,0);
+        projected.setDate(projected.getDate()+Math.round(250/daily));
+        e.nextDate=toISODateLocal(projected);
+      }else e.nextDate='';
+      return {idx:position.index,days:daily>0?Math.round(250/daily):0};
+    }
+    e.nextHours=0;e.nextPM='';e.hoursLeft=null;e.nextDate='';e.nextScope='';e.nextCycleBase=0;e.nextCycleIndex=0;
+    return {idx:0,days:0};
+  }
+  const current=roundHourmeter(e.hours);
   e.lastHours=last;e.hours=current;e.hrsPerDay=daily;
   const nextPosition=getNextPMPosition(e);
   e.nextHours=nextPosition.nextHours;
@@ -1498,7 +1526,7 @@ function createDefaultInventory(){
     date:"2026-12-03",
     items:[
       {number:1,code:"IST.C-001",equipmentKey:"jumbo",description:"JUMBO DE SOSTENIMIENTO",brand:"SANDVIK",model:"DS311",entryDate:"JUNIO DEL 2024",serial:"L12B9185",electric:"499",percussion:"342",diesel:"-",state:"0",observations:"REQUIERE MANTENIMIENTO DEL SISTEMA DE DIRECCIÓN: LA VÁLVULA PRIORITARIA PRESENTA FUGAS EXTERNAS",photoKey:"jumbo"},
-      {number:2,code:"IST.C-008",equipmentKey:"cat",description:"CARGADOR FRONTAL",brand:"CAT",model:"966H",entryDate:"MAYO DEL 2022",serial:"RYF01051",electric:"-",percussion:"-",diesel:"112821",state:"0",observations:"REQUIERE MANTENIMIENTO DEL SISTEMA DE IMPLEMENTOS: EL ACUMULADOR DEL BLOQUE DE VÁLVULAS DE LEVANTE NO MANTIENE PRESIÓN DE CARGA",photoKey:"cat"},
+      {number:2,code:"IST.C-008",equipmentKey:"cat",description:"CARGADOR FRONTAL",brand:"CAT",model:"966H",entryDate:"MAYO DEL 2022",serial:"RYF01031",electric:"-",percussion:"-",diesel:"112821",state:"0",observations:"REQUIERE MANTENIMIENTO DEL SISTEMA DE IMPLEMENTOS: EL ACUMULADOR DEL BLOQUE DE VÁLVULAS DE LEVANTE NO MANTIENE PRESIÓN DE CARGA",photoKey:"cat"},
       {number:3,code:"IST.C-002",description:"JUMBO FRONTONERO",brand:"EPIROC",model:"RB281",entryDate:"DICIEMBRE DEL 2015",serial:"-",electric:"2532.9",percussion:"2020.8",diesel:"1712",state:"0",observations:"REQUIERE MANTENIMIENTO SISTEMA DE FRENOS BAJA PRESIÓN Y VÁSTAGOS PICADOS DE LAS GATAS ESTABILIZADORAS"},
       {number:4,code:"IST.C-003",description:"JUMBO DE TALADROS LARGOS RAPTOR",brand:"RESEMIN",model:"442R",entryDate:"SEPTIEMBRE DEL 2025",serial:"JML 250",electric:"1201.3",percussion:"920.4",diesel:"1004",state:"0",observations:"REQUIERE MANTENIMIENTO DEL SISTEMA INTERCAMBIADOR DE BARRAS: EL MOTOR HIDRÁULICO PRESENTA FUGAS EXTERNAS"},
       {number:5,code:"IST.C-004",description:"JUMBO FRONTONERO",brand:"ATLAS COPCO",model:"M2D",entryDate:"FEBRERO DEL 2016",serial:"870306483",electric:"-",percussion:"-",diesel:"1974.1",state:"1",observations:"REQUIERE MANTENIMIENTO DEL SISTEMA HIDRÁULICO: LOS BRAZOS NO TIENEN PRESIÓN Y LA MÁQUINA NO SE DESPLAZA, FALTAN VÁLVULAS. REQUIERE CALIBRACIÓN DE VÁLVULAS DEL MOTOR DIESEL"},
@@ -1733,7 +1761,9 @@ function getOrderSummaryData(order,oIdx){
 }
 
 function portalStatus(e){
-  if(!e?.hasReading)return {label:'SIN LECTURA INICIAL',tone:'neutral'};
+  if(!e?.hasReading)return e?.configured
+    ?{label:'PENDIENTE DE LECTURA',tone:'neutral'}
+    :{label:'SIN LECTURA INICIAL',tone:'neutral'};
   const raw=String(e.status||'').toUpperCase();
   if(raw.includes('TALLER'))return {label:'EN TALLER',tone:'red'};
   const c=pmStatusClass(Number(e.hoursLeft)||0,e);
@@ -1810,7 +1840,7 @@ function portalNextService(){
   return {name:e.name,remaining:Math.max(0,Number(e.hoursLeft)||0),pm:e.nextPM||'Pauta preventiva pendiente'};
 }
 function equipmentCard(key){
-  const e=data[key],inventory=inventoryItemForMachine(key),diesel=String(inventory?.diesel??"").trim(),hasInventoryDiesel=diesel!==""&&diesel!=="-"&&Number.isFinite(Number(diesel)),waiting=!hasInventoryDiesel&&!e?.hasReading,status=portalStatus(e);
+  const e=data[key],inventory=inventoryItemForMachine(key),waiting=!e?.hasReading,status=portalStatus(e);
   const target=Number(e?.nextHours)||0,current=Number(e?.hours)||0;
   const intervalBase=target>0?target-250:0;
   const progress=waiting||target<=0?0:Math.max(0,Math.min(100,((current-intervalBase)/250)*100));
@@ -1821,18 +1851,19 @@ function equipmentCard(key){
   const gaugeShadow=gaugeState==='red'?'drop-shadow(0 0 8px rgba(239,68,68,0.55))':gaugeState==='amber'?'drop-shadow(0 0 8px rgba(245,158,11,0.35))':gaugeState==='green'?'drop-shadow(0 0 8px rgba(34,197,94,0.30))':'none';
   const gaugeBadge=gaugeState==='red'?'VENCIDO / ATRASADO':gaugeState==='amber'?'PRÓXIMO A INGRESAR':'';
   const gaugeMessage=waiting?'Esperando primera lectura':gaugeState==='red'?'Ingreso requerido hoy':gaugeState==='amber'?'PRÓXIMO A INGRESAR':`${Math.round(progress)}% del intervalo`;
-  const last=waiting?'—':`${e.lastPM||'—'}${Number(e.lastHours)>0?' · '+fmt(e.lastHours)+' h':''}`;
-  const next=waiting?'—':`${e.nextPM||'—'} · ${fmt(e.nextHours)} h`;
-  const entry=waiting?'—':(e.nextDate||'Por estimar');
+  const configured=!!e?.configured;
+  const last=configured?`${e.lastPM||'—'}${Number.isFinite(Number(e.lastHours))?' · '+fmt(e.lastHours)+' h':''}`:'—';
+  const next=configured?`${e.nextPM||'—'} · ${fmt(e.nextHours)} h`:'—';
+  const entry=configured?(e.nextDate||'Por estimar'):'—';
   const pct=waiting?'—':`${Math.round(progress)}%`;
   const historyRows=portalHistoryForMachine(key),historyCount=historyRows.length;
   const lastWork=portalLastHistoryWork(key);
   const criticality=key==='jumbo'?'ALTA':'CRÍTICA';
   return `<article class="portal-machine" aria-label="Resumen público de ${escapeHtml(e.name)}">
     <div class="portal-photo"><img src="${escapeHtml(equipmentPhoto(key))}" alt="Fotografía de ${escapeHtml(e.name)}"></div>
-    <div class="portal-main"><div class="portal-title-row"><div><div class="portal-eyebrow">ACTIVO DE FLOTA · ${key==='jumbo'?'PERFORACIÓN':'CARGUÍO'}</div><h3>${escapeHtml(e.name)}</h3><div class="portal-subtitle">${escapeHtml(e.brand||'')} · ${escapeHtml(e.model||'')}</div><div class="portal-asset-meta"><span>CÓDIGO ACTIVO: ${escapeHtml(e.code|| (key==='jumbo'?'IST.C-001':'IST.C-008'))}</span><span>SERIE: ${escapeHtml(inventory?.serial||e.serial|| (key==='jumbo'?'L12B9185':'RYF01051'))}</span></div><div class="portal-criticality">${key==='jumbo'?'INTERVALO PREVENTIVO: 250 HORAS · ':''}CRITICIDAD: ${criticality}</div></div><span class="portal-state ${status.tone}">${status.label}</span></div>
+    <div class="portal-main"><div class="portal-title-row"><div><div class="portal-eyebrow">ACTIVO DE FLOTA · ${key==='jumbo'?'PERFORACIÓN':'CARGUÍO'}</div><h3>${escapeHtml(e.name)}</h3><div class="portal-subtitle">${escapeHtml(e.brand||'')} · ${escapeHtml(e.model||'')}</div><div class="portal-asset-meta"><span>CÓDIGO ACTIVO: ${escapeHtml(e.code|| (key==='jumbo'?'IST.C-001':'IST.C-008'))}</span><span>SERIE: ${escapeHtml(inventory?.serial||e.serial|| (key==='jumbo'?'L12B9185':'RYF01031'))}</span></div><div class="portal-criticality">${key==='jumbo'?'INTERVALO PREVENTIVO: 250 HORAS · ':''}CRITICIDAD: ${criticality}</div></div><span class="portal-state ${status.tone}">${status.label}</span></div>
       <div class="portal-progress-head"><span>INTERVALO PREVENTIVO · 250 HORAS</span><strong>${pct}</strong></div><div class="portal-progress"><span style="width:${progress}%"></span></div>
-      <div class="portal-metrics"><div class="portal-metric"><small>HORÓMETRO ACTUAL</small><strong>${hasInventoryDiesel?fmt(Number(diesel))+' h':waiting?'—':fmt(e.hours)+' h'}</strong></div><div class="portal-metric"><small>ÚLTIMO PM EJECUTADO</small><strong>${escapeHtml(last)}</strong></div><div class="portal-metric"><small>PRÓXIMO PM</small><strong>${escapeHtml(next)}</strong></div><div class="portal-metric"><small>INGRESO ESTIMADO</small><strong>${escapeHtml(formatearFechaPeru(entry))}</strong></div></div>
+      <div class="portal-metrics"><div class="portal-metric"><small>HORÓMETRO ACTUAL</small><strong>${e.hasReading?fmt(e.hours)+' h':'—'}</strong></div><div class="portal-metric"><small>ÚLTIMO PM EJECUTADO</small><strong>${escapeHtml(last)}</strong></div><div class="portal-metric"><small>PRÓXIMO PM</small><strong>${escapeHtml(next)}</strong></div><div class="portal-metric"><small>INGRESO ESTIMADO</small><strong>${escapeHtml(formatearFechaPeru(entry))}</strong></div></div>
       <div class="portal-last-work"><b>🔧 Último trabajo:</b> ${escapeHtml(lastWork)}</div>
     </div>
     <aside class="portal-side"><div class="portal-gauge ${gaugeState}" style="border-color:${gaugeColor};filter:${gaugeShadow}"><strong>${waiting?'—':fmt(remaining)}</strong><span>HORAS<br>FALTANTES</span></div><div class="portal-side-foot">${gaugeBadge?`<span class="portal-gauge-badge ${gaugeState}">${gaugeBadge}</span>`:''}<span class="portal-gauge-message ${gaugeState}">${gaugeMessage}</span></div><div class="portal-actions"><button type="button" class="portal-spec-btn" data-view-equipment="${key}">Ver Ficha Técnica</button><button type="button" class="portal-outline-btn" data-portal-history="${key}">📋 Ver Historial (${historyCount})</button> </div></aside>
@@ -3148,12 +3179,14 @@ function inventoryEquipmentKey(item){
   return null;
 }
 function syncInventoryFromEquipment(key,field){
-  if(!["jumbo","cat"].includes(key)||!["code","serial","all"].includes(field))return;
+  if(!["jumbo","cat"].includes(key)||!["code","serial","hours","all"].includes(field))return;
   const inv=ensureInventoryData(),item=inv.items.find(x=>inventoryEquipmentKey(x)===key),e=data[key];
   if(!item||!e)return;
   item.equipmentKey=key;
   if(field==="code"||field==="all")item.code=e.code||"";
   if(field==="serial"||field==="all")item.serial=e.serial||"-";
+  // El horómetro del Inventario es un espejo de la lectura guardada en Telemetría.
+  if((field==="hours"||field==="all")&&e.hasReading)item.diesel=String(roundHourmeter(e.hours));
 }
 function inventoryItemForMachine(key){
   if(!["jumbo","cat"].includes(key))return null;
@@ -3187,7 +3220,7 @@ function renderInventory(){
   const operational=items.filter(x=>String(x.state)==="0").length,inoperational=items.filter(x=>String(x.state)==="1").length,total=items.length;
   const max=Math.max(operational,inoperational,1);
   return `<section class="inventory-shell" id="inventory-root">
-    <div class="inventory-heading"><div><span class="technician-eyebrow">CETEMIN · MMP5 2026-1</span><h2>Inventario Maestro · Patio de Máquinas</h2><p>Registro central de activos · Sincronización con Panel del Técnico y Programa de mantenimiento</p></div><span class="technician-session-badge"><i></i> MODO TÉCNICO</span></div>
+    <div class="inventory-heading"><div><span class="technician-eyebrow">CETEMIN · MMP5 2026-1</span><h2>Inventario Maestro · Patio de Máquinas</h2><p>Registro central de activos · Sincronización con todos los dispositivos</p></div><div class="inventory-heading-actions"><span class="technician-session-badge"><i></i> MODO TÉCNICO</span><button type="button" id="inventory-cloud-save" class="inventory-cloud-save">💾 Guardar Inventario</button></div></div>
     <div class="inventory-meta">
       <label>ÁREA<input data-inventory-meta="area" value="${escapeHtml(inv.area)}"></label>
       <label>RESPONSABLE TÉCNICO EN GUARDIA<input data-inventory-meta="responsible" value="${escapeHtml(inv.responsible)}"></label>
@@ -3232,13 +3265,21 @@ function refreshInventorySummary(){
   const chart=root.querySelector(".inventory-chart");if(chart){const total=items.length,opPct=total?(operational/total*100):0,inopPct=total?(inoperational/total*100):0;chart.innerHTML=`<div class="inventory-donut" style="--operational-angle:${total?(operational/total*360):0}deg" role="img" aria-label="${operational} operativos y ${inoperational} inoperativos"><div class="inventory-donut-center"><strong>${total}</strong><span>EQUIPOS</span></div></div><div class="inventory-legend"><div class="inventory-legend-item"><i style="background:#22c55e"></i><div>Operativos (0): ${operational}<small>— ${opPct.toFixed(1)}%</small></div></div><div class="inventory-legend-item"><i style="background:#ef4444"></i><div>Inoperativos (1): ${inoperational}<small>— ${inopPct.toFixed(1)}%</small></div></div></div>`;}
 }
 function bindInventoryEvents(){
-  const root=document.getElementById("inventory-root");if(!root)return;
-  root.addEventListener("click",ev=>{const btn=ev.target.closest("[data-inventory-photo]");if(!btn)return;root.querySelector(`[data-inventory-photo-input="${btn.dataset.inventoryPhoto}"]`)?.click();});
+  const root=document.getElementById("inventory-root");
+  if(!root||root.dataset.eventsBound==="1")return;
+  root.dataset.eventsBound="1";
+  root.addEventListener("click",async ev=>{
+    const saveButton=ev.target.closest("#inventory-cloud-save");
+    if(saveButton){await guardarInventarioEnNube(saveButton);return;}
+    const photoButton=ev.target.closest("[data-inventory-photo]");
+    if(photoButton)root.querySelector(`[data-inventory-photo-input="${photoButton.dataset.inventoryPhoto}"]`)?.click();
+  });
   root.addEventListener("input",ev=>{
     const el=ev.target,meta=el.dataset.inventoryMeta,field=el.dataset.inventoryField;
     if(meta){ensureInventoryData()[meta]=el.value;persist();return;}
     if(!field)return;
-    const row=el.closest("[data-inventory-row]"),item=ensureInventoryData().items.find(x=>Number(x.number)===Number(row?.dataset.inventoryRow));if(!item)return;
+    const row=el.closest("[data-inventory-row]"),item=ensureInventoryData().items.find(x=>Number(x.number)===Number(row?.dataset.inventoryRow));
+    if(!item)return;
     item[field]=el.value;
     const key=inventoryEquipmentKey(item);
     if(key){syncEquipmentFromInventory(item,field);persist();cmmsSaveExplicit(key);updateTechnicianPanel();}
@@ -3251,7 +3292,7 @@ function bindInventoryEvents(){
       const file=el.files?.[0];if(!file)return;
       const item=ensureInventoryData().items.find(x=>Number(x.number)===Number(el.dataset.inventoryPhotoInput));if(!item)return;
       try{item.photo=await optimizeInventoryPhoto(file);persist();render();}
-      catch(error){alert("No se pudo procesar la fotografía. Intente con otra imagen.");}
+      catch(error){console.error("No se pudo comprimir la fotografía del Inventario:",error);alert(error.message||"No se pudo procesar la fotografía.");}
       finally{el.value="";}
       return;
     }
@@ -3264,7 +3305,45 @@ function bindInventoryEvents(){
     if(field==="state"){el.classList.toggle("state-0",el.value==="0");el.classList.toggle("state-1",el.value==="1");refreshInventorySummary();}
   });
 }
-function optimizeInventoryPhoto(file){return new Promise((resolve,reject)=>{if(!file||!file.type?.startsWith("image/")){reject(new Error("Archivo no válido"));return;}const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const img=new Image();img.onerror=reject;img.onload=()=>{const scale=Math.min(1,320/Math.max(img.width,img.height)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext("2d");if(!ctx){reject(new Error("Canvas no disponible"));return;}ctx.drawImage(img,0,0,canvas.width,canvas.height);try{resolve(canvas.toDataURL("image/jpeg",0.7));}catch(error){reject(error);}};img.src=reader.result;};reader.readAsDataURL(file);});}
+function compressInventoryDataUrl(dataUrl,maxBytes=30000){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onerror=()=>reject(new Error("No se pudo leer una fotografía del Inventario."));
+    img.onload=()=>{
+      const sizes=[480,400,320,240,180,140,100],qualities=[0.75,0.65,0.55,0.45,0.35,0.25];
+      for(const maxWidth of sizes){
+        const scale=Math.min(1,maxWidth/Math.max(img.width,img.height));
+        const canvas=document.createElement("canvas");
+        canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+        const ctx=canvas.getContext("2d");if(!ctx){reject(new Error("Canvas no disponible."));return;}
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        for(const quality of qualities){
+          try{const result=canvas.toDataURL("image/jpeg",quality),base64=result.slice(result.indexOf(",")+1),bytes=Math.floor(base64.length*3/4);if(bytes<=maxBytes){resolve(result);return;}}
+          catch(error){reject(error);return;}
+        }
+      }
+      reject(new Error("La fotografía supera el límite de compresión permitido. Prueba con otra imagen."));
+    };
+    img.src=dataUrl;
+  });
+}
+async function optimizeInventoryPhoto(file){
+  if(!file||!file.type?.startsWith("image/"))throw new Error("Archivo de imagen no válido.");
+  const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error("No se pudo leer el archivo de imagen."));reader.onload=()=>resolve(reader.result);reader.readAsDataURL(file);});
+  return compressInventoryDataUrl(dataUrl,30000);
+}
+async function prepararInventarioParaNube(){
+  const source=JSON.parse(JSON.stringify(ensureInventoryData()));let totalPhotoBytes=0;
+  for(const item of source.items||[]){
+    // Las filas 1 y 2 pueden heredar las fotos OEM/locales si aún no tienen una propia.
+    if(!item.photo&&["jumbo","cat"].includes(item.photoKey))item.photo=equipmentPhoto(item.photoKey);
+    if(!item.photo||!String(item.photo).startsWith("data:image/"))continue;
+    item.photo=await compressInventoryDataUrl(item.photo,30000);
+    totalPhotoBytes+=Math.floor((item.photo.split(",")[1]||"").length*3/4);
+  }
+  if(totalPhotoBytes>250*1024)throw new Error("Las fotografías del Inventario superan los 250 KB en conjunto.");
+  return source;
+}
 
 let techSheetResponsible="";
 function techSheetKey(){return selectedMachine==="cat"?"cat":"jumbo";}
@@ -3597,7 +3676,7 @@ function renderTechnicalSheet(){
  if(inventory)syncEquipmentFromInventory(inventory,"all");
  const general=sheet.systems[0]?.[1]||[];
  const getGeneral=(...labels)=>{const row=general.find(r=>labels.some(label=>String(r[0]).toLowerCase().includes(label.toLowerCase())));return row?.[1]||"—";};
- const fields=[["Marca",inventory?.brand||getGeneral("Marca")],["Modelo",inventory?.model||getGeneral("Modelo")],["N° Serie",inventory?.serial||getGeneral("N° Serie","Serie")],["Fecha de Ingreso",inventory?.entryDate||"—"],["Año Fab.",getGeneral("Año Fab","Año de Fabricación","Año Fabricación")],["Horómetro Actual",inventory?.diesel&&inventory.diesel!=="-"?inventory.diesel:getGeneral("Horómetro Actual")],["Horómetro Diésel",inventory?.diesel||"—"],["Horómetro Eléctrico",inventory?.electric||"—"],["Horómetro Percusión",inventory?.percussion||"—"],["Horas de Operación",getGeneral("Horas de Operación")]];
+ const fields=[["Marca",inventory?.brand||getGeneral("Marca")],["Modelo",inventory?.model||getGeneral("Modelo")],["N° Serie",inventory?.serial||getGeneral("N° Serie","Serie")],["Fecha de Ingreso",inventory?.entryDate||"—"],["Año Fab.",getGeneral("Año Fab","Año de Fabricación","Año Fabricación")],["Horómetro Actual",data[key]?.hasReading?fmt(data[key].hours):"—"],["Horómetro Diésel",data[key]?.hasReading?fmt(data[key].hours):"—"],["Horómetro Eléctrico",inventory?.electric||"—"],["Horómetro Percusión",inventory?.percussion||"—"],["Horas de Operación",getGeneral("Horas de Operación")]];
  const equipment=key==="jumbo"?"Jumbo Sandvik DS311":"Cargador Frontal CAT 966H";
  const photoSrc=equipmentPhoto(key);
  const technicalSystems=sheet.systems.slice(1);
@@ -3635,7 +3714,7 @@ function techSheetOfficialHTML(){
  if(inventory)syncEquipmentFromInventory(inventory,"all");
  const photoSrc=equipmentPhoto(key),equipment=key==="jumbo"?"Jumbo Sandvik DS311":"Cargador Frontal CAT 966H",general=sheet.systems[0]?.[1]||[];
  const getGeneral=(...labels)=>{const row=general.find(r=>labels.some(label=>String(r[0]).toLowerCase().includes(label.toLowerCase())));return row?.[1]||"—";};
- const ident=[["Equipo",equipment],["Código Activo",sheet.code],["Marca",inventory?.brand||getGeneral("Marca")],["Modelo",inventory?.model||getGeneral("Modelo")],["N° Serie",inventory?.serial||getGeneral("N° Serie","Serie")],["Fecha de Ingreso",inventory?.entryDate||"—"],["Año de Fabricación",getGeneral("Año Fab","Año de Fabricación","Año Fabricación")],["Horómetro Actual",inventory?.diesel&&inventory.diesel!=="-"?inventory.diesel:getGeneral("Horómetro Actual")],["Horómetro Diésel",inventory?.diesel||"—"],["Horómetro Eléctrico",inventory?.electric||"—"],["Horómetro Percusión",inventory?.percussion||"—"],["Horas de Operación",getGeneral("Horas de Operación")],["Ubicación","Patio de Maniobras · Sede IRQ"],["Estado",String(inventory?.state??"0")==="1"?"INOPERATIVO":"OPERATIVO"]];
+ const ident=[["Equipo",equipment],["Código Activo",sheet.code],["Marca",inventory?.brand||getGeneral("Marca")],["Modelo",inventory?.model||getGeneral("Modelo")],["N° Serie",inventory?.serial||getGeneral("N° Serie","Serie")],["Fecha de Ingreso",inventory?.entryDate||"—"],["Año de Fabricación",getGeneral("Año Fab","Año de Fabricación","Año Fabricación")],["Horómetro Actual",data[key]?.hasReading?fmt(data[key].hours):"—"],["Horómetro Diésel",data[key]?.hasReading?fmt(data[key].hours):"—"],["Horómetro Eléctrico",inventory?.electric||"—"],["Horómetro Percusión",inventory?.percussion||"—"],["Horas de Operación",getGeneral("Horas de Operación")],["Ubicación","Patio de Maniobras · Sede IRQ"],["Estado",String(inventory?.state??"0")==="1"?"INOPERATIVO":"OPERATIVO"]];
  const systems=sheet.systems.slice(1);
  return `<article id="techSheetOfficial" class="hoja-oficial-cetemin tech-sheet-official">
   <header class="tech-pdf-letter"><div class="tech-pdf-brand"><strong>CETEMIN</strong><span>Sede IRQ – Chosica</span></div><div class="tech-pdf-title"><strong>FICHA DE DATOS TÉCNICOS DE MAQUINARIA PESADA</strong><span>Mantenimiento de Maquinaria Pesada · Sección 5</span></div><div class="tech-pdf-meta"><b>Código:</b> ${escapeHtml(sheet.code)}<br><b>Formato:</b> FMT-FDT-001<br><b>Fecha de Emisión:</b> ${date}<br><b>Revisión:</b> Rev.02</div></header>
@@ -3706,7 +3785,7 @@ const OT_LOCATIONS=['MOTOR DIÉSEL','TREN DE FUERZA','HIDROSTÁTICO','PERFORADOR
 const OT_TYPES=['Correctivo / Falla','Preventivo - 50H (Semanal)','Preventivo - PM1 (250H)','Preventivo - PM2 (500H)','Preventivo - PM3 (1000H)','Preventivo - PM4 (2000H)'];
 function otBase(key,number='001'){
  const jumbo=key==='jumbo';
- return {id:`ot-${key}-${number}-${Date.now()}`,number,date:'2026-12-08',machine:jumbo?'JUMBO EMPERNADOR DS 311 - MARCA SANDVIK':'CARGADOR FRONTAL 966H - MARCA CATERPILLAR (CAT)',location:'CETEMIN - SEDE IRG (CHOSICA)',code:jumbo?'IST.C-001':'IST.C-008',serial:jumbo?'L12B9185':'RYF01051',type:'Correctivo / Falla',meter:'',locations:[jumbo?'S. POSICIONAMIENTO':'SISTEMA ELÉCTRICO'],priority:'ALTO',start:jumbo?'08:00':'14:30',end:jumbo?'12:30':'15:00',duration:jumbo?'04:30':'00:30',career:'MMP',admission:'2026-1',classroom:'SECCIÓN 5',component:jumbo?'ESTABILIZADORES DELANTEROS':'SENSOR DE TEMPERATURA DE COMBUSTIBLE',cause:jumbo?'SOBRECARGA EN EL APOYO DEL EQUIPO, FATIGA POR CICLOS DE TRABAJO, CONTAMINACIÓN CON POLVO/ABRASIVOS Y FALTA DE LUBRICACIÓN':'CIRCUITO ABIERTO EN EL SENSOR O EN EL ARNÉS (CABLE CORTADO, CONECTOR FLOJO/SULFATADO)',failure:jumbo?['CILINDROS ESTABILIZADORES DELANTEROS CON RAYADURAS Y HOLGURAS INTERNAS','KIT DE SELLOS DEL VÁSTAGO EN MAL ESTADO','PÉRDIDA DE PRESIÓN Y DESCENSO INVOLUNTARIO DE LOS ESTABILIZADORES DELANTEROS']:['CÓDIGO DE DIAGNÓSTICO ACTIVO: TEMPERATURA DEL COMBUSTIBLE - VOLTAJE POR ENCIMA DE LO NORMAL (FMI 03)','VERIFICAR CIRCUITO, CONECTOR Y SEÑAL DEL SENSOR DE TEMPERATURA DE COMBUSTIBLE EN CAT ET','CONFIRMAR SI LA FALLA CORRESPONDE AL SENSOR, ARNÉS O CONEXIÓN Y CORREGIR SEGÚN DIAGNÓSTICO'],work:jumbo?['INSPECCIÓN TÉCNICA Y DETALLADA DE CILINDROS ESTABILIZADORES','PRUEBA FUNCIONAL DEL SISTEMA DE POSICIONAMIENTO Y DIRECCIÓN','DESMONTAJE Y MONTAJE DE CILINDROS ESTABILIZADORES (RÓTULAS, PINES, VÁSTAGOS)','LIMPIEZA DE CONEXIONES Y REEMPLAZO DE SELLOS DETERIORADOS','CAMBIO DE PERNOS DE LA TAPA DEL CILINDRO HIDRÁULICO (M10 × 50 mm)','IMPLEMENTACIÓN DE UN EXTRACTOR DE TAPA DE CILINDRO']:['INSPECCIÓN VISUAL Y VERIFICACIÓN DE CONEXIÓN DEL SENSOR DE TEMPERATURA DE COMBUSTIBLE','CONEXIÓN A CAT ET Y LECTURA DE ESTADO DEL PARÁMETRO DE TEMPERATURA DE COMBUSTIBLE','PRUEBA DE PUENTEO EN CONECTOR DEL ARNÉS PARA EVALUAR RESPUESTA DE VOLTAJE EN CAT ET','LIMPIEZA DE CONTACTOS Y REVISIÓN DEL ARNÉS ASOCIADO AL SENSOR','REEMPLAZO DEL SENSOR DE TEMPERATURA DE COMBUSTIBLE','BORRADO DE CÓDIGO DE FALLA, PRUEBA OPERATIVA Y VERIFICACIÓN DE LECTURA NORMAL EN CAT ET'],pending:[],parts:jumbo?[
+ return {id:`ot-${key}-${number}-${Date.now()}`,number,date:'2026-12-08',machine:jumbo?'JUMBO EMPERNADOR DS 311 - MARCA SANDVIK':'CARGADOR FRONTAL 966H - MARCA CATERPILLAR (CAT)',location:'CETEMIN - SEDE IRG (CHOSICA)',code:jumbo?'IST.C-001':'IST.C-008',serial:jumbo?'L12B9185':'RYF01031',type:'Correctivo / Falla',meter:'',locations:[jumbo?'S. POSICIONAMIENTO':'SISTEMA ELÉCTRICO'],priority:'ALTO',start:jumbo?'08:00':'14:30',end:jumbo?'12:30':'15:00',duration:jumbo?'04:30':'00:30',career:'MMP',admission:'2026-1',classroom:'SECCIÓN 5',component:jumbo?'ESTABILIZADORES DELANTEROS':'SENSOR DE TEMPERATURA DE COMBUSTIBLE',cause:jumbo?'SOBRECARGA EN EL APOYO DEL EQUIPO, FATIGA POR CICLOS DE TRABAJO, CONTAMINACIÓN CON POLVO/ABRASIVOS Y FALTA DE LUBRICACIÓN':'CIRCUITO ABIERTO EN EL SENSOR O EN EL ARNÉS (CABLE CORTADO, CONECTOR FLOJO/SULFATADO)',failure:jumbo?['CILINDROS ESTABILIZADORES DELANTEROS CON RAYADURAS Y HOLGURAS INTERNAS','KIT DE SELLOS DEL VÁSTAGO EN MAL ESTADO','PÉRDIDA DE PRESIÓN Y DESCENSO INVOLUNTARIO DE LOS ESTABILIZADORES DELANTEROS']:['CÓDIGO DE DIAGNÓSTICO ACTIVO: TEMPERATURA DEL COMBUSTIBLE - VOLTAJE POR ENCIMA DE LO NORMAL (FMI 03)','VERIFICAR CIRCUITO, CONECTOR Y SEÑAL DEL SENSOR DE TEMPERATURA DE COMBUSTIBLE EN CAT ET','CONFIRMAR SI LA FALLA CORRESPONDE AL SENSOR, ARNÉS O CONEXIÓN Y CORREGIR SEGÚN DIAGNÓSTICO'],work:jumbo?['INSPECCIÓN TÉCNICA Y DETALLADA DE CILINDROS ESTABILIZADORES','PRUEBA FUNCIONAL DEL SISTEMA DE POSICIONAMIENTO Y DIRECCIÓN','DESMONTAJE Y MONTAJE DE CILINDROS ESTABILIZADORES (RÓTULAS, PINES, VÁSTAGOS)','LIMPIEZA DE CONEXIONES Y REEMPLAZO DE SELLOS DETERIORADOS','CAMBIO DE PERNOS DE LA TAPA DEL CILINDRO HIDRÁULICO (M10 × 50 mm)','IMPLEMENTACIÓN DE UN EXTRACTOR DE TAPA DE CILINDRO']:['INSPECCIÓN VISUAL Y VERIFICACIÓN DE CONEXIÓN DEL SENSOR DE TEMPERATURA DE COMBUSTIBLE','CONEXIÓN A CAT ET Y LECTURA DE ESTADO DEL PARÁMETRO DE TEMPERATURA DE COMBUSTIBLE','PRUEBA DE PUENTEO EN CONECTOR DEL ARNÉS PARA EVALUAR RESPUESTA DE VOLTAJE EN CAT ET','LIMPIEZA DE CONTACTOS Y REVISIÓN DEL ARNÉS ASOCIADO AL SENSOR','REEMPLAZO DEL SENSOR DE TEMPERATURA DE COMBUSTIBLE','BORRADO DE CÓDIGO DE FALLA, PRUEBA OPERATIVA Y VERIFICACIÓN DE LECTURA NORMAL EN CAT ET'],pending:[],parts:jumbo?[
  ['78401934 TAMROCK','KIT DE SELLOS Y O-RINGS PARA CILINDRO HIDRÁULICO ESTABILIZADOR','12','UNIDAD','N/A'],['N/A','PERNOS HEXAGONALES PARA TAPA DE CILINDRO HIDRÁULICO (M10 × 50 mm)','8','UNIDAD','N/A'],['N/A','ACEITE HIDRÁULICO ISO VG 46 / VG 68 (RELLENO DE SISTEMA Y ESTABILIZADORES)','100','LITROS','N/A'],['N/A','LUBRICANTE PENETRANTE / AFLOJATODO (WD-40)','5','UNIDAD','N/A'],['71407560','RÓTULAS ESFÉRICAS PARA CILINDROS ESTABILIZADORES DELANTEROS','2','UNIDAD','N/A'],['E6013 o E7018','ELECTRODOS PARA SOLDADURA (FABRICACIÓN DE EXTRACTOR DE TAPA)','10','UNIDAD','N/A'],['N/A','TAPÓN HIDRÁULICO JIC 6, JIC 8, JIC 10, JIC 12','5','UNIDAD','N/A'],['N/A','PAÑOS INDUSTRIALES / TRAPOS DE LIMPIEZA','10','UNIDAD','N/A'],['75622296','VÁSTAGO DE CILINDRO HIDRÁULICO ESTABILIZADOR (NÍQUEL CROMADO)','2','UNIDAD','N/A'],['N/A','DISCO DE CORTE Y DESBASTE DE 4 1/2" (FABRICACIÓN DE EXTRACTOR DE TAPA)','2','UNIDAD','N/A']]:[
  ['N/A','LIMPIADOR DE CONTACTOS ELÉCTRICOS','2','UNIDAD','N/A'],['275-1253','INTERRUPTOR DE PRESIÓN DIFERENCIAL','1','UNIDAD','N/A'],['274-6719','SENSOR DE TEMPERATURA DE COMBUSTIBLE','1','UNIDAD','N/A'],['N/A','LOS CINTILLOS DE SUJECIÓN (TAMBIÉN LLAMADOS BRIDAS O CINCHOS)','10','UNIDAD','N/A'],['N/A','TERMINALES / PINES DE CONECTOR DEUTSCH','3','UNIDAD','N/A'],['N/A','PAÑOS INDUSTRIALES / TRAPOS DE LIMPIEZA','5','UNIDAD','N/A']],recommendations:jumbo?['LUBRICAR PINES Y RÓTULAS DE LOS ESTABILIZADORES SEGÚN LA FRECUENCIA DEL FABRICANTE Y LIMPIAR LOS VÁSTAGOS ANTES DE CADA TURNO.','INSTALAR PROTECTORES EN LOS VÁSTAGOS Y REVISAR SELLOS Y O-RINGS EN CADA MANTENIMIENTO PARA DETECTAR FUGAS A TIEMPO.','AJUSTAR LOS PERNOS DE LA TAPA DEL CILINDRO AL TORQUE ESPECIFICADO Y USAR EL EXTRACTOR PARA NO DAÑAR ROSCAS NI SUPERFICIES.','APOYAR LOS ESTABILIZADORES SOBRE TERRENO FIRME Y NIVELADO, Y CONTROLAR EL NIVEL Y LA LIMPIEZA DEL ACEITE HIDRÁULICO.']:['REALIZAR INSPECCIÓN PERIÓDICA DE ARNESES Y CONECTORES DEL SISTEMA DE COMBUSTIBLE, VERIFICANDO SULFATACIÓN, HUMEDAD Y AJUSTE DE TERMINALES.','LIMPIAR LOS CONTACTOS DE LOS CONECTORES DEUTSCH Y SUJETAR EL ARNÉS CON CINTILLOS PARA EVITAR ROCES, VIBRACIÓN Y CABLES SUELTOS.','REALIZAR EL DIAGNÓSTICO CON CAT ET ANTES DE REEMPLAZAR COMPONENTES Y REGISTRAR LOS CÓDIGOS DE FALLA EN EL HISTORIAL DEL EQUIPO.','MANTENER EN ALMACÉN EL SENSOR DE TEMPERATURA DE COMBUSTIBLE Y EL INTERRUPTOR DE PRESIÓN DIFERENCIAL COMO REPUESTOS CRÍTICOS.'],personnel:otBuildDualCrew(),personnelDualCrewInitialized:true,authorizations:[{role:'SSOMA',name:'',signature:'',date:''},{role:'JEFE DE TALLER',name:'',signature:'',date:''},{role:'INSTRUCTOR',name:'',signature:'',date:''},{role:'DIRECTOR',name:'',signature:'',date:''}],status:'EN PROCESO',createdAt:Date.now(),updatedAt:Date.now()};
 }
@@ -3918,16 +3997,24 @@ function render(){
     const onMatrixEdit=(ev)=>{
       const el=ev.target;if(!el.matches('[data-program-field]'))return;
       const field=el.dataset.programField;let value=el.value;
-      if(field==='hours'&&!e.configured){el.value='';alert('Primero completa Configuración inicial para registrar la lectura del horómetro.');openInitialConfiguration(key);return;}
+      if(field==='hours'){
+        if(!e.configured){el.value='';alert('Primero completa Configuración inicial para registrar la lectura del horómetro.');openInitialConfiguration(key);return;}
+        const draft=String(value??'').trim();
+        if(draft===''){e.pendingHours='';return;}
+        const numeric=Number(draft.replace(',','.'));
+        if(!Number.isFinite(numeric)||numeric<0){el.setCustomValidity('Ingrese un horómetro válido.');el.reportValidity();return;}
+        el.setCustomValidity('');
+        e.pendingHours=roundHourmeter(numeric);
+        return; // La lectura solo se confirma al pulsar Guardar lectura.
+      }
       if(['hours','lastHours'].includes(field))value=roundHourmeter(value);
       else if(field==='hrsPerDay')value=Math.max(0,Math.min(24,Math.round(Number(value)||0)));
-      if(field==='hours')e.hasReading=String(el.value).trim()!=='';
       e[field]=value;
       if(field==='code')syncInventoryFromEquipment(key,'code');
       if(field==='serial')syncInventoryFromEquipment(key,'serial');
-      if(ev.type==='change' && ['hours','lastHours'].includes(field))el.value=String(value);
+      if(ev.type==='change' && field==='lastHours')el.value=String(value);
       else if(field==='hrsPerDay')el.value=String(value);
-      if(['hours','lastHours','lastPM','hrsPerDay'].includes(field))calculatePM(e,false);
+      if(['lastHours','lastPM','hrsPerDay'].includes(field))calculatePM(e,false);
       else if(field==='currentDate')calculatePM(e,false);
       persist();cmmsSaveExplicit(key);refreshProgramComputedDOM(e);
     };
@@ -3935,10 +4022,31 @@ function render(){
     matrix.addEventListener('change',onMatrixEdit);
     matrix.addEventListener('click',(ev)=>{
       const saveReading=ev.target.closest('[data-save-reading]');
-      if(saveReading){if(!isTechnician())return;persist();cmmsSaveExplicit(key);refreshProgramComputedDOM(e);saveReading.textContent='✓ Lectura sincronizada';return;}
+      if(saveReading){
+        if(!isTechnician())return;
+        const meterInput=matrix.querySelector('[data-program-field="hours"]');
+        const raw=String(meterInput?.value??e.pendingHours??'').trim();
+        if(raw===''){alert('Ingrese el Horómetro Actual antes de guardar la lectura.');return;}
+        const meter=Number(raw.replace(',','.'));
+        if(!Number.isFinite(meter)||meter<0){alert('Ingrese un Horómetro Actual válido.');return;}
+        e.hours=roundHourmeter(meter);
+        e.hasReading=true;
+        e.currentDate=matrix.querySelector('[data-program-field="currentDate"]')?.value||toISODateLocal(new Date());
+        delete e.pendingHours;
+        calculatePM(e,false);
+        if(meterInput)meterInput.value=String(e.hours);
+        syncInventoryFromEquipment(key,'hours');
+        persist();
+        cmmsSaveExplicit(key);
+        refreshProgramComputedDOM(e);
+        updateTechnicianPanel();
+        actualizarVistaGeneralEnVivo();
+        saveReading.textContent='✓ Lectura sincronizada';
+        return;
+      }
       const saveProgram=ev.target.closest('[data-save-program]');
       if(saveProgram){if(!isTechnician())return;persist();cmmsSaveExplicit(key);saveProgram.textContent='✓ Programa sincronizado';return;}
-      const btn=ev.target.closest('[data-add-hours]');if(!btn)return;const input=matrix.querySelector('[data-program-field="hours"]');if(!input||btn.disabled)return;const increment=Number(btn.dataset.addHours)||0;e.hours=roundHourmeter(roundHourmeter(e.hours)+increment);e.hasReading=true;e.currentDate=toISODateLocal(new Date());calculatePM(e,false);input.value=e.hours;const dateInput=matrix.querySelector('[data-program-field="currentDate"]');if(dateInput)dateInput.value=e.currentDate;persist();cmmsSaveExplicit(key);refreshProgramComputedDOM(e);
+      const btn=ev.target.closest('[data-add-hours]');if(!btn)return;const input=matrix.querySelector('[data-program-field="hours"]');if(!input||btn.disabled)return;const increment=Number(btn.dataset.addHours)||0;e.hours=roundHourmeter(roundHourmeter(e.hours)+increment);e.hasReading=true;e.currentDate=toISODateLocal(new Date());delete e.pendingHours;calculatePM(e,false);input.value=e.hours;const dateInput=matrix.querySelector('[data-program-field="currentDate"]');if(dateInput)dateInput.value=e.currentDate;syncInventoryFromEquipment(key,'hours');persist();cmmsSaveExplicit(key);refreshProgramComputedDOM(e);updateTechnicianPanel();actualizarVistaGeneralEnVivo();
     });
     const scheduleBtn=document.getElementById('schedule-pm');if(scheduleBtn)scheduleBtn.onclick=()=>{
       syncProgramToSchedule(e,key);recordSyncMatrixSnapshot(key,e,'SINCRONIZAR / PROGRAMAR');cmmsSaveExplicit(key);render();
@@ -4254,8 +4362,8 @@ function openInitialConfiguration(key){
  modal.querySelector('#cfg-save').onclick=()=>{const daily=Number(modal.querySelector('#cfg-daily').value),last=Number(modal.querySelector('#cfg-lasthours').value),pm=modal.querySelector('#cfg-lastpm').value;
  if(!modal.querySelector('#cfg-code').value.trim()||!Number.isFinite(daily)||daily<=0||daily>24||!pm||!modal.querySelector('#cfg-lasthours').value.trim()||!Number.isFinite(last)||last<0||!modal.querySelector('#cfg-lastdate').value){alert('Complete Código Interno, Uso Diario, Último PM, Hora Último PM y Fecha Último PM.');return;}
  e.code=modal.querySelector('#cfg-code').value.trim();e.hrsPerDay=daily;e.lastPM=pm;e.lastHours=roundHourmeter(last);e.lastDate=modal.querySelector('#cfg-lastdate').value;e.configured=true;syncInventoryFromEquipment(key,'code');
- // No se copia lastHours a hours: ambos campos permanecen independientes.
- if(e.hasReading)calculatePM(e,false);
+ // El último PM define la proyección; nunca se convierte en lectura actual.
+ calculatePM(e,false);
  persist();
  cmmsSaveExplicit(key);
  close();
@@ -4338,9 +4446,47 @@ if (typeof firebase !== "undefined" && !firebase.apps.length) firebase.initializ
 const db = typeof firebase !== "undefined" ? firebase.firestore() : null;
 const CMMS_FIRESTORE_COLLECTION = "cmms_cetemin_flota";
 const CMMS_FIRESTORE_DOCS = Object.freeze({ jumbo: "ist_c_001", cat: "ist_c_008" });
+let inventoryFirestoreUnsub=null;
+let inventoryFirestoreLastUpdatedAt="";
+async function guardarInventarioEnNube(button){
+  if(!db){alert("Firebase Firestore no está disponible.");return;}
+  if(button){button.disabled=true;button.classList.remove("saved","error");button.classList.add("saving");button.textContent="⏳ Guardando Inventario...";}
+  try{
+    const datosInventario=await prepararInventarioParaNube();
+    const updatedAt=new Date().toISOString();
+    await db.collection("cmms_cetemin_flota").doc("inventario_maestro").set({payload_json:JSON.stringify(datosInventario),updatedAt},{merge:true});
+    data.inventory=datosInventario;inventoryFirestoreLastUpdatedAt=updatedAt;persist();
+    if(button){button.classList.remove("saving");button.classList.add("saved");button.textContent="✅ ¡Guardado en todos los dispositivos!";setTimeout(()=>{if(!button.isConnected)return;button.disabled=false;button.classList.remove("saved");button.textContent="💾 Guardar Inventario";},3500);}
+    updateTechnicianPanel();
+  }catch(error){
+    console.error("Error guardando Inventario Maestro en Firestore:",error);
+    if(button){button.disabled=false;button.classList.remove("saving");button.classList.add("error");button.textContent="❌ Error al guardar";setTimeout(()=>{if(!button.isConnected)return;button.classList.remove("error");button.textContent="💾 Guardar Inventario";},3500);}
+    alert("No se pudo guardar el Inventario en la nube: "+(error.message||error));
+  }
+}
+function iniciarEscuchaInventarioFirestore(){
+  if(!db||inventoryFirestoreUnsub)return;
+  inventoryFirestoreUnsub=db.collection("cmms_cetemin_flota").doc("inventario_maestro").onSnapshot(snapshot=>{
+    if(!snapshot.exists||snapshot.metadata?.hasPendingWrites)return;
+    const remote=snapshot.data();if(!remote||typeof remote.payload_json!=="string")return;
+    if(remote.updatedAt&&remote.updatedAt===inventoryFirestoreLastUpdatedAt)return;
+    let incoming;try{incoming=JSON.parse(remote.payload_json);}catch(error){console.error("payload_json del Inventario Maestro inválido:",error);return;}
+    if(!incoming||!Array.isArray(incoming.items))return;
+    data.inventory=incoming;ensureInventoryData();inventoryFirestoreLastUpdatedAt=remote.updatedAt||"";persist();
+    if(view==="inventory"){
+      const focused=document.activeElement;
+      if(focused&&focused.closest("#inventory-root")&&focused.matches("input,textarea,select"))return;
+      render();
+    }else{
+      updateTechnicianPanel();
+      if(typeof actualizarVistaGeneralEnVivo==="function")actualizarVistaGeneralEnVivo();
+    }
+  },error=>console.error("Error en escucha del Inventario Maestro:",error));
+}
+
 const CMMS_FIRESTORE_META = Object.freeze({
   jumbo: { code: "IST.C-001", serial: "L12B9185", name: "Jumbo Sandvik DS311" },
-  cat: { code: "IST.C-008", serial: "RYF01051", name: "Cargador frontal CAT 966H" }
+  cat: { code: "IST.C-008", serial: "RYF01031", name: "Cargador frontal CAT 966H" }
 });
 let cmmsFirestoreUnsubs = { jumbo: null, cat: null };
 let cmmsFirestoreSaveTimers = { jumbo: null, cat: null };
@@ -4397,6 +4543,9 @@ function cmmsChecklistForMachine(machine) {
 function cmmsBuildFirestorePayload(machine) {
   const key = machine === "cat" ? "cat" : "jumbo";
   const source = data && data[key] ? JSON.parse(JSON.stringify(data[key])) : {};
+  const inventoryItem = typeof inventoryItemForMachine === "function" ? inventoryItemForMachine(key) : null;
+  const inventorySnapshot = inventoryItem ? JSON.parse(JSON.stringify(inventoryItem)) : null;
+  const equipmentPhotoSnapshot = safeStorageGet(`mmp5-photo-${key}`) || null;
   const modules = {};
   cmmsModuleKeys(key).forEach(storageKey => {
     const value = safeStorageGet(storageKey);
@@ -4413,6 +4562,8 @@ function cmmsBuildFirestorePayload(machine) {
     schemaVersion: 1,
     equipment: CMMS_FIRESTORE_META[key],
     machineData: source,
+    inventoryItem: inventorySnapshot,
+    equipmentPhoto: equipmentPhotoSnapshot,
     workOrders,
     workOrderHistory,
     cartillas,
@@ -4488,6 +4639,17 @@ function cmmsApplyFirestorePayload(machine, payload) {
   cmmsFirestoreApplying = true;
   try {
     if (payload.machineData && typeof payload.machineData === "object") data[key] = payload.machineData;
+    // Los documentos por equipo no pueden sobrescribir el Inventario Maestro.
+    // Única excepción direccional: una lectura guardada en Telemetría puede
+    // reflejar su horómetro diésel en la fila local correspondiente.
+    if(payload.machineData&&payload.machineData.hasReading&&Number.isFinite(Number(payload.machineData.hours))){
+      const inventory=ensureInventoryData();
+      const local=inventory.items.find(item=>inventoryEquipmentKey(item)===key);
+      if(local)local.diesel=String(roundHourmeter(payload.machineData.hours));
+    }
+    if(typeof payload.equipmentPhoto==="string"&&payload.equipmentPhoto.startsWith("data:image/")){
+      safeStorageSet(`mmp5-photo-${key}`,payload.equipmentPhoto);
+    }
     if (!data.workOrders) data.workOrders = { jumbo: [], cat: [] };
     if (!data.workOrderHistory) data.workOrderHistory = { jumbo: [], cat: [] };
     if (!data.cartillas) data.cartillas = { jumbo: [], cat: [] };
@@ -4647,6 +4809,7 @@ function startRemoteSync() {
   });
 }
 window.addEventListener("online", () => {
+  iniciarEscuchaInventarioFirestore();
   cmmsSetFirestoreStatus("syncing");
   // Solo reintenta operaciones previamente solicitadas explícitamente por el usuario.
   Object.keys(CMMS_FIRESTORE_DOCS).forEach(machine => {
@@ -4661,6 +4824,7 @@ if(!isTechnician()&&view!=="general")view="general";
 saveNavigationState();
 startRemoteSync();
 render();
+iniciarEscuchaInventarioFirestore();
 cmmsEnsureFirestoreBadges();
 accessLabel();
 if(technicianSession&&sessionStorage.getItem("mmp5-sync-password")&&!safeStorageGet("mmp5-cloud-choice-v2")){loadInitialRemoteData().then(()=>{render();startRemoteSync();}).catch(err=>console.warn("No se pudo resolver la sincronización inicial:",err));}
@@ -4980,22 +5144,8 @@ function chkSave(){
     alert('Complete Equipo, Fecha y Horómetro Inicial válido.');
     return;
   }
-  if (Number.isFinite(inventoryHours) && enteredHours < inventoryHours) {
-    if (!confirm(`El horómetro ingresado (${enteredHours}) es menor al inventario (${inventoryHours}). ¿Desea guardar sin actualizar el inventario?`)) return;
-  } else if (Number.isFinite(inventoryHours) && enteredHours > inventoryHours && machine) {
-    if (machine.key && data[machine.key]) {
-      data[machine.key].hours = enteredHours;
-      data[machine.key].hasReading = true;
-      data[machine.key].currentDate = record.date;
-      calculatePM(data[machine.key], false);
-    }
-    const inventoryItem = chkInventory().find(item => item.code === machine.code);
-    if (inventoryItem) {
-      const field = machine.key === 'jumbo' ? 'electric' : 'diesel';
-      const oldHours = Number(inventoryItem[field]);
-      if (Number.isFinite(oldHours) && enteredHours > oldHours) inventoryItem[field] = String(enteredHours);
-    }
-  }
+  // El horómetro consignado en el Check List pertenece al registro de inspección.
+  // No actualiza el Control de Horómetros ni ninguna columna del Inventario Maestro.
 
   const evaluation = chkEval(record, chkTemplateFor(record));
   record.status = evaluation.status;
@@ -5308,7 +5458,7 @@ function critReset(){if(!confirm("¿Restablecer los componentes originales de es
 function critPDFVariablesHTML(){const variables=critGetSavedCriteria();return `<table><thead><tr><th>ÍTEM</th><th>VARIABLE</th><th>CONCEPTO</th><th>PUNTOS</th><th>OBSERVACIONES</th></tr></thead><tbody>${variables.map(v=>v.rows.map((r,i)=>`<tr>${i===0?`<td rowspan="${v.rows.length}">${critEsc(v.item)}</td><td rowspan="${v.rows.length}">${critEsc(v.variable)}</td>`:""}<td>${critEsc(r[0])}</td><td>${critEsc(r[1])}</td><td>${critEsc(r[2])}</td></tr>`).join("")).join("")}</tbody></table>`;}
 function critBuildPDFHTML(globalMode){
  const machine=criticidadState.machine;
- const eq=machine==="cat"?"CARGADOR FRONTAL CAT 966H - SERIE RYF01051":"JUMBO EMPERNADOR DS311 - SERIE L13B5953";
+ const eq=machine==="cat"?"CARGADOR FRONTAL CAT 966H - SERIE RYF01031":"JUMBO EMPERNADOR DS311 - SERIE L13B5953";
  const code=machine==="cat"?"IST.C-008":"IST.C-001";
  const issued=new Date().toLocaleDateString("es-PE");
  const pageWidth="210mm";
@@ -5500,7 +5650,7 @@ const HISTORIAL_BASE_EQUIPOS = Object.freeze({
   ].map((r,i)=>Object.freeze({id:`base-ds311-${i+1}`,trabajo:r[0],sistema:r[1],horometro:r[2],responsable:r[3],aula:r[4],fecha:r[5],observaciones:r[6],locked:true})))
  }),
  cat966h:Object.freeze({
-  equipo:Object.freeze({area:"IRQ",responsable:"Sección 5 - MMP 2026-I",equipo:"CARGADOR FRONTAL",marca:"CATERPILLAR",modelo:"966H",serie:"RYF01051",fechaIngreso:"2025-01-01"}),
+  equipo:Object.freeze({area:"IRQ",responsable:"Sección 5 - MMP 2026-I",equipo:"CARGADOR FRONTAL",marca:"CATERPILLAR",modelo:"966H",serie:"RYF01031",fechaIngreso:"2025-01-01"}),
   registros:Object.freeze([
    ["Cambio del sensor de presión de aceite","MOTOR","—","Alex Guzman","2025 - 1","Noviembre - 2025",""],
    ["Limpieza del sistema de enfriamiento: condensador, enfriador hidráulico, radiador y aftercooler","SISTEMA DE ENFRIAMIENTO","—","Jorge Quiquijana Almeyda","2025 - 3","—",""],
