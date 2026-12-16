@@ -4770,6 +4770,7 @@ document.addEventListener("click", event => {
 function cmmsSetFirestoreStatus(status, error) {
   cmmsFirestoreStatus = status;
   cmmsFirestoreLastError = error || null;
+
   const textByStatus = {
     live: "● FIRESTORE EN VIVO · SINCRONIZADO",
     syncing: "● SINCRONIZANDO CON NUBE...",
@@ -4777,22 +4778,45 @@ function cmmsSetFirestoreStatus(status, error) {
     error: "● ERROR DE SINCRONIZACIÓN"
   };
   const classByStatus = { live: "live", syncing: "syncing", offline: "offline", error: "offline" };
-  document.querySelectorAll("[data-firestore-status]").forEach(node => {
-    node.textContent = textByStatus[status] || textByStatus.syncing;
-    node.dataset.state = classByStatus[status] || "syncing";
-    node.title = error ? String(error.message || error) : "Estado de conexión de Cloud Firestore";
-  });
-  document.querySelectorAll(".portal-live").forEach(node => {
-    node.textContent = textByStatus[status] || textByStatus.syncing;
-    node.dataset.state = classByStatus[status] || "syncing";
+  const badgeText = textByStatus[status] || textByStatus.syncing;
+  const badgeState = classByStatus[status] || "syncing";
+  const badgeTitle = error ? String(error.message || error) : "Estado de conexión de Cloud Firestore";
+
+  // Garantiza que exista el badge del Panel del Técnico antes de actualizar ambos.
+  const panelHead = document.querySelector("#technicianPanel .technician-panel-heading");
+  if (panelHead && !panelHead.querySelector("#technicianFirestoreBadge")) {
+    const badge = document.createElement("span");
+    badge.id = "technicianFirestoreBadge";
+    badge.className = "portal-live";
+    badge.dataset.firestoreStatus = "1";
+    panelHead.appendChild(badge);
+  }
+
+  // Selectores explícitos para Vista General y Panel del Técnico.
+  const vistaGeneralBadge = document.querySelector("#vistaGeneralFirestoreBadge, .portal-heading .portal-live");
+  const panelTecnicoBadge = document.querySelector("#technicianFirestoreBadge");
+  const badges = new Set([
+    ...document.querySelectorAll("[data-firestore-status], .portal-live"),
+    ...(vistaGeneralBadge ? [vistaGeneralBadge] : []),
+    ...(panelTecnicoBadge ? [panelTecnicoBadge] : [])
+  ]);
+
+  badges.forEach(node => {
+    node.textContent = badgeText;
+    node.dataset.state = badgeState;
+    node.dataset.firestoreStatus = "1";
+    node.title = badgeTitle;
   });
 }
 function cmmsEnsureFirestoreBadges() {
   const portal = document.querySelector(".portal-heading .portal-live");
-  if (portal) { portal.dataset.firestoreStatus = "1"; portal.dataset.state = cmmsFirestoreStatus === "live" ? "live" : cmmsFirestoreStatus; }
-  const panelHead = document.querySelector(".technician-panel-heading");
-  if (panelHead && !panelHead.querySelector("[data-firestore-status]")) {
-    const badge = document.createElement("span"); badge.className = "portal-live"; badge.dataset.firestoreStatus = "1"; badge.dataset.state = cmmsFirestoreStatus;
+  if (portal) { portal.id = "vistaGeneralFirestoreBadge"; portal.dataset.firestoreStatus = "1"; }
+  const panelHead = document.querySelector("#technicianPanel .technician-panel-heading");
+  if (panelHead && !panelHead.querySelector("#technicianFirestoreBadge")) {
+    const badge = document.createElement("span");
+    badge.id = "technicianFirestoreBadge";
+    badge.className = "portal-live";
+    badge.dataset.firestoreStatus = "1";
     panelHead.appendChild(badge);
   }
   cmmsSetFirestoreStatus(cmmsFirestoreStatus, cmmsFirestoreLastError);
