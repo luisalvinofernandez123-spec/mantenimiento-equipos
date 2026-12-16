@@ -2838,7 +2838,16 @@ function renderProgramMatrix(e){
 function refreshProgramComputedDOM(e){
   const table=document.querySelector('.pm-cockpit');if(!table)return;
   const inputs=table.querySelectorAll('[data-program-field]');
-  inputs.forEach(el=>{const f=el.dataset.programField;if(el!==document.activeElement && ['hours','currentDate','lastHours','lastDate','lastPM','hrsPerDay','code','brand','model'].includes(f))el.value=e[f]??'';});
+  const inputHorometro=table.querySelector('[data-program-field="hours"]');
+  const inputFecha=table.querySelector('[data-program-field="currentDate"]');
+  const protegerLectura = editandoLecturaCabina === true ||
+    document.activeElement === inputHorometro ||
+    document.activeElement === inputFecha;
+  inputs.forEach(el=>{
+    const f=el.dataset.programField;
+    if(protegerLectura && (f==='hours' || f==='currentDate'))return;
+    if(el!==document.activeElement && ['hours','currentDate','lastHours','lastDate','lastPM','hrsPerDay','code','brand','model'].includes(f))el.value=e[f]??'';
+  });
   const computed=table.querySelector('.computed-pm');if(computed)computed.textContent=e.nextPM||'—';
   const cells=table.querySelectorAll('tbody td');const hourCell=cells[cells.length-1];
   if(hourCell){hourCell.className=`hours-cell ${pmStatusClass(Number(e.hoursLeft)||0,e)}`;hourCell.innerHTML=`${fmt(e.hoursLeft)} h<br><small>${pmStatusLabel(Number(e.hoursLeft)||0,e)}</small>`;}
@@ -3996,7 +4005,9 @@ function render(){
     const key=view,e=data[key];
     const onMatrixEdit=(ev)=>{
       const el=ev.target;if(!el.matches('[data-program-field]'))return;
-      const field=el.dataset.programField;let value=el.value;
+      const field=el.dataset.programField;
+      if(field==='hours'||field==='currentDate')editandoLecturaCabina=true;
+      let value=el.value;
       if(field==='hours'){
         if(!e.configured){el.value='';alert('Primero completa Configuración inicial para registrar la lectura del horómetro.');openInitialConfiguration(key);return;}
         const draft=String(value??'').trim();
@@ -4018,6 +4029,12 @@ function render(){
       else if(field==='currentDate')calculatePM(e,false);
       persist();cmmsSaveExplicit(key);refreshProgramComputedDOM(e);
     };
+    matrix.addEventListener('focusin',(ev)=>{
+      const el=ev.target;
+      if(el.matches('[data-program-field="hours"]') || el.matches('[data-program-field="currentDate"]')){
+        editandoLecturaCabina=true;
+      }
+    });
     matrix.addEventListener('input',onMatrixEdit);
     matrix.addEventListener('change',onMatrixEdit);
     matrix.addEventListener('click',(ev)=>{
@@ -4034,6 +4051,8 @@ function render(){
         e.currentDate=matrix.querySelector('[data-program-field="currentDate"]')?.value||toISODateLocal(new Date());
         delete e.pendingHours;
         calculatePM(e,false);
+        // Liberar la protección únicamente después de validar y confirmar Guardar.
+        editandoLecturaCabina=false;
         if(meterInput)meterInput.value=String(e.hours);
         syncInventoryFromEquipment(key,'hours');
         persist();
@@ -4300,6 +4319,8 @@ document.addEventListener("keydown",ev=>{const row=ev.target.closest?.("[data-eq
 
 
 /* ==================== AJUSTES OFICIALES MMP-5 2026 ==================== */
+// Mantiene la lectura y la fecha intactas durante la edición del técnico.
+let editandoLecturaCabina = false;
 function renderProgramMatrix(e){
   const waiting=!e.hasReading;
   const left=waiting?0:roundHourmeter(e.hoursLeft);
