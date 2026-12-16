@@ -1387,6 +1387,9 @@ const historyViewState={
   jumbo:{collapsed:false,showAll:false,search:"",filter:"all",equipment:"all",category:"all",order:"all"},
   cat:{collapsed:false,showAll:false,search:"",filter:"all",equipment:"all",category:"all",order:"all"}
 };
+// Borradores de lectura: se mantienen fuera de los datos confirmados hasta Guardar.
+window._editandoCabina = window._editandoCabina === true;
+window._borradorHorometro = window._borradorHorometro || Object.create(null);
 const app=document.getElementById("app");
 const roundTenth=num=>Math.round(((Number(num)||0)+Number.EPSILON)*10)/10;
 const roundHourmeter=num=>Math.round(roundTenth(num)*2)/2;
@@ -2835,12 +2838,41 @@ function renderProgramMatrix(e){
     </section>
   </div><div class="actions"><span class="auto-save-note" role="status">✓ Cambios guardados automáticamente</span></div>`;
 }
+function refreshCabinProjectionOnly(e){
+  const cockpit=document.querySelector('.pm-cockpit');
+  if(!cockpit||!e)return;
+
+  const target=cockpit.querySelector('[data-projection="target-hour"]');
+  const nextPM=cockpit.querySelector('[data-projection="next-pm"]');
+  if(target)target.textContent=`${fmt(e.nextHours)} h`;
+  if(nextPM)nextPM.textContent=e.nextPM||'—';
+
+  const left=Number(e.hoursLeft)||0;
+  const progress=Math.max(0,Math.min(1,(Number(e.hours)-Number(e.lastHours))/250));
+  const gauge=cockpit.querySelector('.pm-gauge');
+  if(gauge){
+    const arc=gauge.querySelector('.gauge-progress');
+    const value=gauge.querySelector('.gauge-value');
+    if(arc){
+      arc.style.setProperty('--gauge-color',gaugeColor(left,e));
+      arc.style.setProperty('--gauge-offset',477.52*(1-progress));
+      arc.classList.toggle('overdue',left<=0);
+    }
+    if(value)value.textContent=`${fmt(left)} h`;
+    gauge.setAttribute('aria-label',`Horas faltantes: ${fmt(left)} horas.`);
+  }
+  const status=gaugeStatus(left,e);
+  const badge=cockpit.querySelector('[data-projection="badge"]');
+  if(badge){badge.className=`gauge-status ${status[1]}`;badge.textContent=status[0];}
+}
+
 function refreshProgramComputedDOM(e){
   const table=document.querySelector('.pm-cockpit');if(!table)return;
   const inputs=table.querySelectorAll('[data-program-field]');
   const inputHorometro=table.querySelector('[data-program-field="hours"]');
   const inputFecha=table.querySelector('[data-program-field="currentDate"]');
-  const protegerLectura = editandoLecturaCabina === true ||
+  const protegerLectura = window._editandoCabina === true ||
+    editandoLecturaCabina === true ||
     document.activeElement === inputHorometro ||
     document.activeElement === inputFecha;
   inputs.forEach(el=>{
@@ -3964,6 +3996,7 @@ document.addEventListener('input',ev=>{if(ev.target.matches('[data-cart-observat
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.matches('[data-cetemin-preview-close]')){document.getElementById('cetemin-official-preview')?.remove();return;}if(b.matches('[data-cetemin-preview-download]')){ceteminDownloadOfficialPdf();return;}if(b.matches('[data-cetemin-preview-print]')){const node=ceteminOfficialPdfNode();if(!node)return;const w=window.open('','_blank');if(!w){alert('El navegador bloqueó la ventana de impresión.');return;}w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Documento oficial CETEMIN</title>${ceteminOfficialStyles()}</head><body>${node.outerHTML}<script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();return;}if(b.matches('[data-cart-preview]')){cartillaExport();return;}});
 
 function render(){
+  if(window._editandoCabina===true && (view==='jumbo'||view==='cat'))return;
   document.body.classList.toggle("portal-public-view",!!portalPublicView);
   app.innerHTML=view==="inventory"?renderInventory():view==="docs-menu"?renderDocumentationMenu():view==="tech-sheet"?renderTechnicalSheet():view==="portal-schedule"?renderPortalSchedule():view==="work-order"?renderWorkOrder():view==="spares"?renderSpares():view==="inspection"?renderInspection():view==="cartillas"?renderCartillas():view==="checklist"?renderChecklist():view==="criticality"?renderCriticidad():view==="maintenance-history"?renderMaintenanceHistory():view==="general"?summary():detail(view);
   formatearFechasEnDOM(app);
@@ -4004,20 +4037,52 @@ function render(){
   if(matrix){
     const key=view,e=data[key];
     const onMatrixEdit=(ev)=>{
-      const el=ev.target;if(!el.matches('[data-program-field]'))return;
+      const el=ev.target;
+      if(!el.matches('[data-program-field]'))return;
       const field=el.dataset.programField;
-      if(field==='hours'||field==='currentDate')editandoLecturaCabina=true;
       let value=el.value;
-      if(field==='hours'){
-        if(!e.configured){el.value='';alert('Primero completa Configuración inicial para registrar la lectura del horómetro.');openInitialConfiguration(key);return;}
-        const draft=String(value??'').trim();
-        if(draft===''){e.pendingHours='';return;}
-        const numeric=Number(draft.replace(',','.'));
-        if(!Number.isFinite(numeric)||numeric<0){el.setCustomValidity('Ingrese un horómetro válido.');el.reportValidity();return;}
-        el.setCustomValidity('');
-        e.pendingHours=roundHourmeter(numeric);
-        return; // La lectura solo se confirma al pulsar Guardar lectura.
+
+      // Horómetro y fecha permanecen como borrador local hasta pulsar Guardar.
+      if(field==='hours'||field==='currentDate'){
+        window._editandoCabina=true;
+        editandoLecturaCabina=true;
+        const draft=window._borradorHorometro[key] || (window._borradorHorometro[key]={});
+        draft[field]=value;
+
+        if(field==='hours'){
+          if(!e.configured){
+            el.value='';
+            draft.hours='';
+            e.pendingHours='';
+            alert('Primero completa Configuración inicial para registrar la lectura del horómetro.');
+            openInitialConfiguration(key);
+            return;
+          }
+          const raw=String(value??'').trim();
+          if(raw===''){e.pendingHours='';return;}
+          const numeric=Number(raw.replace(',','.'));
+          if(!Number.isFinite(numeric)||numeric<0){
+            el.setCustomValidity('Ingrese un horómetro válido.');
+            el.reportValidity();
+            return;
+          }
+          el.setCustomValidity('');
+          e.pendingHours=roundHourmeter(numeric);
+        }
+
+        const rawHours=String(draft.hours??(e.hasReading?e.hours:'')).trim();
+        const numericHours=rawHours===''?NaN:Number(rawHours.replace(',','.'));
+        if(Number.isFinite(numericHours)&&numericHours>=0){
+          const preview={...e};
+          preview.hours=roundHourmeter(numericHours);
+          preview.hasReading=true;
+          preview.currentDate=draft.currentDate||e.currentDate||toISODateLocal(new Date());
+          calculatePM(preview,false);
+          refreshCabinProjectionOnly(preview);
+        }
+        return;
       }
+
       if(['hours','lastHours'].includes(field))value=roundHourmeter(value);
       else if(field==='hrsPerDay')value=Math.max(0,Math.min(24,Math.round(Number(value)||0)));
       e[field]=value;
@@ -4026,13 +4091,15 @@ function render(){
       if(ev.type==='change' && field==='lastHours')el.value=String(value);
       else if(field==='hrsPerDay')el.value=String(value);
       if(['lastHours','lastPM','hrsPerDay'].includes(field))calculatePM(e,false);
-      else if(field==='currentDate')calculatePM(e,false);
       persist();cmmsSaveExplicit(key);refreshProgramComputedDOM(e);
     };
     matrix.addEventListener('focusin',(ev)=>{
       const el=ev.target;
       if(el.matches('[data-program-field="hours"]') || el.matches('[data-program-field="currentDate"]')){
+        window._editandoCabina=true;
         editandoLecturaCabina=true;
+        const draft=window._borradorHorometro[key] || (window._borradorHorometro[key]={});
+        draft[el.dataset.programField]=el.value;
       }
     });
     matrix.addEventListener('input',onMatrixEdit);
@@ -4042,18 +4109,23 @@ function render(){
       if(saveReading){
         if(!isTechnician())return;
         const meterInput=matrix.querySelector('[data-program-field="hours"]');
-        const raw=String(meterInput?.value??e.pendingHours??'').trim();
+        const draft=window._borradorHorometro[key]||{};
+        const raw=String(meterInput?.value??draft.hours??e.pendingHours??'').trim();
         if(raw===''){alert('Ingrese el Horómetro Actual antes de guardar la lectura.');return;}
         const meter=Number(raw.replace(',','.'));
         if(!Number.isFinite(meter)||meter<0){alert('Ingrese un Horómetro Actual válido.');return;}
         e.hours=roundHourmeter(meter);
         e.hasReading=true;
-        e.currentDate=matrix.querySelector('[data-program-field="currentDate"]')?.value||toISODateLocal(new Date());
+        e.currentDate=draft.currentDate||matrix.querySelector('[data-program-field="currentDate"]')?.value||toISODateLocal(new Date());
         delete e.pendingHours;
         calculatePM(e,false);
-        // Liberar la protección únicamente después de validar y confirmar Guardar.
+        // La lectura queda confirmada: liberar la protección tras el clic en Guardar.
         editandoLecturaCabina=false;
+        window._editandoCabina=false;
+        delete window._borradorHorometro[key];
         if(meterInput)meterInput.value=String(e.hours);
+        const savedDateInput=matrix.querySelector('[data-program-field="currentDate"]');
+        if(savedDateInput)savedDateInput.value=e.currentDate;
         syncInventoryFromEquipment(key,'hours');
         persist();
         cmmsSaveExplicit(key);
@@ -4765,6 +4837,10 @@ function cmmsApplyFirestorePayload(machine, payload) {
   else cmmsRefreshActiveViews();
 }
 function cmmsRefreshActiveViews() {
+  if(window._editandoCabina===true){
+    cmmsFirestorePendingRender=true;
+    return;
+  }
   cmmsFirestorePendingRender = false;
   try {
     if (typeof actualizarVistaGeneralEnVivo === "function") actualizarVistaGeneralEnVivo();
@@ -5024,6 +5100,7 @@ document.getElementById('footerResetBtn')?.addEventListener('click',async()=>{
 // Sincronización entre pestañas del mismo navegador/origen mediante localStorage.
 window.addEventListener("storage",ev=>{
   if(ev.key==="mmp5-demo-data"&&ev.newValue){
+    if(window._editandoCabina===true)return;
     try{const incoming=JSON.parse(ev.newValue);if(incoming&&incoming.jumbo&&incoming.cat){data=incoming;render();}}
     catch(err){console.warn("No se pudo sincronizar la matriz de flota desde otra pestaña.",err);}
     return;
